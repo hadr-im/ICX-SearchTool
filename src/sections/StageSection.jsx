@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from 'react'
+import { ScrollTrigger, reduced, scroll, toY } from '../lib.js'
+import { Stage, SEGS, STOPS, INTRO } from '../stage/Stage.js'
+import { HERO, BENEFITS } from '../content.js'
+import { src, PHOTOS } from '../photos.js'
+
+const clamp = (x) => Math.min(1, Math.max(0, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), out = (t) => 1 - Math.pow(1 - t, 3)
+const find = (k, i, beat) => SEGS.find((s) => s.k === k && s.i === i && (beat === undefined || s.beat === beat))
+let played = false
+export default function StageSection({ onReady }) {
+  const root = useRef(), cv = useRef(), heroUi = useRef(), st = useRef(), [cur, setCur] = useState(0), [intro, setIntro] = useState(() => !played && !reduced() && !location.hash), start = useRef(null), touched = useRef(0)
+
+  useEffect(() => {
+    const still = reduced(), s = (st.current = new Stage(cv.current)), el = root.current; let raf, last = 0, p = 0, seen = true, idle, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0
+    played = true; if (import.meta.env.DEV) window.__stage = s
+    const len = () => el.offsetHeight - innerHeight, target = () => clamp((scrollY - el.offsetTop) / len()) * SEGS.total, y = (v) => el.offsetTop + (v / SEGS.total) * len()
+    const inside = () => scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
+    scroll.guard = () => (inside() ? innerHeight * 0.3 : 0)
+    // never leave someone parked between two stops: finish the move they started
+    const settle = () => { if ((import.meta.env.DEV && window.__hold) || !scroll.lenis || mode === 'intro' || !inside()) return; const t = target(), S = SEGS.find((x) => t <= x.b); if (!S || S.k === 'hold' || (S.k === 'hero' && t < 0.02)) return; const u = (t - S.a) / (S.b - S.a), fwd = S.k === 'hero' ? dir > 0 && u > 0.35 : dir > 0 ? u > 0.06 : u > 0.94; let to = fwd ? (S.k === 'outro' ? SEGS.total : S.k === 'hero' ? STOPS[0] : S.b + 0.2) : S.k === 'leg' && S.i === 0 ? 0 : S.a - 0.2; to = Math.max(0, Math.min(SEGS.total, to)); toY(y(to), { duration: Math.max(0.5, Math.abs(to - t) * 1.15), easing: (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2), force: false }) }
+    const onScroll = () => { const t = target(); if (Math.abs(t - onScroll.t) > 0.002) dir = t > onScroll.t ? 1 : -1; onScroll.t = t; clearTimeout(idle); idle = setTimeout(settle, 170) }; onScroll.t = 0
+    addEventListener('scroll', onScroll, { passive: true })
+    const key = (e) => { if (!inside() || mode === 'intro' || /INPUT|SELECT/.test(e.target.tagName)) return; const f = ['ArrowDown', 'PageDown', ' '].includes(e.key), b = ['ArrowUp', 'PageUp'].includes(e.key); if (e.key === ' ' && e.target.tagName === 'BUTTON') return; if (p < 0.2 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { pick(st.current.hero.cur + (e.key === 'ArrowRight' ? 1 : -1)); return } if (!f && !b) return; e.preventDefault(); const t = target(), all = [0, ...STOPS, SEGS.total], n = f ? all.find((x) => x > t + 0.1) : all.filter((x) => x < t - 0.1).pop(); if (n !== undefined) toY(y(n), { duration: Math.min(2.6, 0.5 + Math.abs(n - t) * 1) }) }
+    addEventListener('keydown', key)
+    const parts = BENEFITS.map((b, i) => { const a = el.querySelector(`#b-${b.id}`); return { a, lines: a.querySelectorAll('.mask > span'), t1: a.querySelector('.beat-a'), t2: a.querySelector('.beat-b'), leg: find('leg', i), swap: find('swap', i), next: find('leg', i + 1) || SEGS[SEGS.length - 1] } })
+    const set = (n, o, dy) => { n.style.opacity = o; n.style.transform = `translate3d(0,${dy}px,0)` }
+    const words = (p) => { const h = 1 - seg(p, 0.2, 0.2 + 0.2); heroUi.current.style.opacity = h; heroUi.current.style.visibility = h <= 0 ? 'hidden' : 'visible'; heroUi.current.style.transform = `translate3d(0,${still ? 0 : (1 - h) * -40}px,0)`
+      for (const q of parts) { const L = q.leg.b - q.leg.a, on = p > q.leg.a + L * 0.76 && p < q.next.a + 0.32; if (q.on !== on) { q.on = on; q.a.style.visibility = on ? 'visible' : 'hidden' } if (!on) continue
+        const off = seg(p, q.next.a, q.next.a + 0.24); q.a.style.opacity = 1 - off; q.a.style.transform = `translate3d(0,${still ? 0 : -50 * off}px,0)`
+        q.lines.forEach((n, k) => { const u = out(seg(p, q.leg.a + L * (0.78 + k * 0.05), q.leg.a + L * (0.94 + k * 0.05))); n.style.transform = `translate3d(0,${(still ? 0 : 1 - u) * 112}%,0)` })
+        const i1 = out(seg(p, q.leg.a + L * 0.88, q.leg.b)), o1 = seg(p, q.swap.a + 0.04, q.swap.a + 0.3), i2 = out(seg(p, q.swap.a + 0.4, q.swap.b)); set(q.t1, i1 * (1 - o1), still ? 0 : (1 - i1) * 24 - o1 * 24); set(q.t2, i2, still ? 0 : (1 - i2) * 24) } }
+    const frame = (n) => { raf = requestAnimationFrame(frame); const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016; if (last && seen && !document.hidden) s.pace(dt * 1000); last = now; if (!seen || document.hidden) { last = 0; return }
+      let t = null; if (mode === 'intro') { if (start.current === null) { if (!s.low[HERO[0].photo]?.ok && now - (frame.t0 ??= now) < 2.5) { s.render(now, 0, 0); return } start.current = now } t = now - start.current; if (t >= INTRO) { mode = 'run'; s.hero.t0 = now - 2; setIntro(false); auto = now } }
+      const want = target(); if (still) { const all = [0, ...STOPS, SEGS.total]; p = all.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)) } else { const d = (want - p) * (1 - Math.exp(-dt / 0.06)), cap = 1.55 * dt; p += Math.max(-cap, Math.min(cap, d)); if (Math.abs(want - p) < 1e-4) p = want }
+      if (mode !== 'intro' && !still && p < 0.05 && now - Math.max(auto, touched.current) > 5.2) { auto = now; if (s.go(s.hero.cur + 1, now)) setCur(s.hero.cur) }
+      const moving = Math.abs(s.tx - s.mx) + Math.abs(s.ty - s.my) > 0.004
+      if (mode === 'intro' || p < 2 || p !== lastP || moving || s.dirty) { s.dirty = false; s.render(now, t, p); lastP = p } if (p !== shown) { words(p); shown = p } }
+    const io = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (x) => { seen = x.isActive } })
+    let lw = innerWidth, lh = innerHeight; const size = () => { const touch = matchMedia('(pointer: coarse)').matches; if (touch && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return; lw = innerWidth; lh = innerHeight; s.resize(); shown = -1 }
+    const look = (e) => { if (!still && e.pointerType === 'mouse') { s.tx = (e.clientX / innerWidth - 0.5) * 2; s.ty = (e.clientY / innerHeight - 0.5) * 2 } }
+    addEventListener('resize', size); addEventListener('pointermove', look); document.fonts?.ready.then(() => { s.dirty = true }); raf = requestAnimationFrame(frame)
+    return () => { cancelAnimationFrame(raf); clearTimeout(idle); io.kill(); scroll.guard = null; removeEventListener('scroll', onScroll); removeEventListener('keydown', key); removeEventListener('resize', size); removeEventListener('pointermove', look) }
+  }, [])
+  useEffect(() => { const l = scroll.lenis; if (intro) { l?.stop(); document.documentElement.style.overflow = 'hidden' } else { document.documentElement.style.overflow = ''; l?.start(); onReady?.() } return () => { document.documentElement.style.overflow = '' } }, [intro])
+  const pick = (i) => { const s = st.current, now = performance.now() / 1000; touched.current = now + 6; if (s.go(i, now)) setCur(s.hero.cur) }
+  const skip = () => { start.current = performance.now() / 1000 - INTRO + 1.1 }
+  const sw = useRef(null), swipe = { onPointerDown: (e) => { sw.current = e.clientX }, onPointerUp: (e) => { if (sw.current !== null && Math.abs(e.clientX - sw.current) > 45) pick(st.current.hero.cur + (e.clientX < sw.current ? 1 : -1)); sw.current = null } }
+  const H = HERO[cur]
+  return (
+    <section ref={root} id="top" className="relative bg-ink" style={{ height: `${Math.round((SEGS.total + 1) * 100)}svh` }} aria-label="Welcome to Sousse">
+      <div className="sticky top-0 h-lvh overflow-hidden"><canvas ref={cv} aria-hidden="true" className="absolute inset-0 size-full" />
+        <div className="absolute inset-x-0 top-0 h-svh text-white">
+          <div ref={heroUi} {...swipe} className={`absolute inset-0 touch-pan-y select-none transition-[opacity] duration-700 ${intro ? 'pointer-events-none [&>*]:opacity-0' : '[&>*]:opacity-100'} [&>*]:transition-opacity [&>*]:duration-700`}>
+            <div className="absolute inset-x-5 top-[4.4rem] text-center md:inset-x-auto md:left-10 md:top-1/2 md:w-[calc(50vw-min(36vh,23vw)-7.5rem)] md:-translate-y-1/2 md:text-left"><h1 className="text-[clamp(2.9rem,min(7.2vw,15vh),8rem)] leading-[0.95]">Sousse</h1><p className="mt-3 hidden max-w-[21rem] text-[1.05rem] md:block">A city by the sea, halfway down Tunisia. Pick a place, then scroll to take the road.</p></div>
+            <div key={cur} className="page-in pointer-events-none absolute inset-x-0 text-center max-md:top-[calc(40svh+min(43vw,26svh)-4.9rem)] md:top-[calc(44.5vh+min(36vh,23vw)-7rem)]"><p className="font-display text-[clamp(1.4rem,2.5vw,2.5rem)] font-[600] leading-tight">{H.name}</p><p lang="ar" dir="rtl" className="font-display text-[1.1rem] text-sun">{H.ar}</p></div>
+            <p key={`l${cur}`} className="page-in absolute inset-x-6 text-center max-md:top-[calc(40svh+min(43vw,26svh)+3.4rem)] md:inset-x-auto md:right-10 md:top-1/2 md:w-[min(17rem,calc(50vw-min(36vh,23vw)-8rem))] md:-translate-y-1/2 md:text-left md:text-[1.1rem]">{H.line}</p>
+            <div role="group" aria-label="Places in Sousse" className="absolute inset-x-0 bottom-[max(1.4rem,3.4vh)] flex items-end justify-center gap-2 md:gap-3">{HERO.map((h, i) => <button key={h.photo} onClick={() => pick(i)} aria-label={h.name} aria-pressed={i === cur} className={`relative size-12 shrink-0 overflow-hidden rounded-full transition-[transform,box-shadow] duration-300 ease-(--ease-out) md:size-[4.3rem] ${i === cur ? '-translate-y-1.5 shadow-[0_0_0_2px_#07182b,0_0_0_4.5px_#f0cd7d]' : 'shadow-[0_0_0_1.5px_rgb(240_205_125/0.55)]'}`}><img src={src(h.photo, 960)} alt="" draggable="false" className="size-full object-cover" style={{ objectPosition: `${PHOTOS[h.photo].fx * 100}% ${PHOTOS[h.photo].fy * 100}%` }} /></button>)}</div>
+          </div>
+          {BENEFITS.map((b, i) => (
+            <article key={b.id} id={`b-${b.id}`} className={`invisible absolute inset-x-5 top-[56.5svh] md:inset-x-auto md:top-1/2 md:w-[min(36rem,40vw)] md:-translate-y-0 ${i % 2 ? 'md:right-10 lg:right-[5vw]' : 'md:left-10 lg:left-[5vw]'}`}>
+              <div className="md:-translate-y-1/2"><h2 className="text-[clamp(2.3rem,min(5.4vw,10.5vh),5.6rem)]">{b.title.map((l) => <span className="mask" key={l}><span>{l}</span></span>)}</h2>
+                <div className="relative mt-4 grid text-[1.05rem] md:text-[1.25rem] [&>*]:[grid-area:1/1]"><p className="beat-a max-w-[31rem]">{b.a}</p><div className="beat-b max-w-[31rem]"><p>{b.b}</p>{b.list && <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 md:hidden">{b.list.map(([c, t]) => <li key={c}><span className="font-display text-[1.15rem] font-[600] text-sun">{c}</span> {t}</li>)}</ul>}</div></div></div>
+            </article>))}
+        </div>
+        {intro && <button onClick={skip} className="absolute right-5 top-4 z-10 min-h-11 px-3 text-white underline underline-offset-4 md:right-10">Skip intro</button>}
+      </div>
+    </section>)
+}
