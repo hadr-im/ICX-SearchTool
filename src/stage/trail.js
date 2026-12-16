@@ -2,6 +2,7 @@
 // The road winds past one large round photo for every reason to come. The last photo opens into the next section.
 import { BENEFITS, HERO } from '../content.js'
 import { along, build, drawClouds, drawMap } from './map.js'
+import { gulls } from './life.js'
 import { louage, TAU } from './sprites.js'
 
 const N = BENEFITS.length
@@ -67,24 +68,26 @@ export function trail(s, p, now) {
   for (const b of [BENEFITS[i], BENEFITS[i + 1]]) b?.shots.forEach((x) => s.load(x[0], true))
   if (i === N - 1) s.load('roofs', true)
 
-  g.save()
-  g.translate(c.cx, c.cy)
-  g.rotate(c.rot)
-  g.scale(c.s, c.s)
-  g.translate(-c.fx, -c.fy)
-  const lean = Math.abs(sin) * W
-  drawMap(m, g, { y0: c.fy - (c.cy + lean) / c.s - 4, y1: c.fy + (H - c.cy + lean) / c.s + 4, now: s.still ? 0 : now, dusk, done: c.done, dpr, metro: i === 1 && k === 'leg' ? seg(u, 0.1, 0.95) : 0 })
-  g.restore()
+  const onMap = (draw) => { g.save(); g.translate(c.cx, c.cy); g.rotate(c.rot); g.scale(c.s, c.s); g.translate(-c.fx, -c.fy); draw(); g.restore() }
+  const lean = Math.abs(sin) * W, y0 = c.fy - (c.cy + lean) / c.s - 4, y1 = c.fy + (H - c.cy + lean) / c.s + 4, life = s.still ? 0 : now
+  onMap(() => drawMap(m, g, { y0, y1, now: life, dusk, done: c.done, dpr, metro: i === 1 && k === 'leg' ? seg(u, 0.1, 0.95) : 0 }))
+
+  // how fast the minibus drives, 0 to 1, for the dust behind it
+  const dt = Math.max(0.001, Math.min(0.1, now - (s.last ?? now)))
+  s.speed = mix(s.speed || 0, clamp(Math.abs(c.done - (s.done ?? c.done)) / dt / (420 * m.u)), 1 - Math.exp(-dt * 7))
+  s.last = now
+  s.done = c.done
 
   const gone = k === 'open' ? seg(u, 0.05, 0.3) : 0
   const bus = () => {
     const q = along(m, c.done), z = (m.wide / 34) * c.s
+    if (s.speed > 0.02 && !s.still) onMap(() => dust(g, m, c.done, s.speed * (1 - gone)))
     g.save()
     g.globalAlpha = 1 - gone
     g.translate(...point(q.x, q.y))
     g.rotate(q.a + c.rot)
     g.scale(z, z)
-    louage(g, dusk)
+    louage(g, dusk, k === 'hold' && !s.still ? clamp(Math.sin(now * 7.5) * 3) * (1 - clamp(s.speed * 12)) : 0)
     g.restore()
   }
   if (rise < 0.32) bus() // it waits beside the photo, and shows as the photo gets smaller
@@ -100,7 +103,20 @@ export function trail(s, p, now) {
   })
 
   if (rise >= 0.32 && gone < 1) bus()
-  if (k === 'rise' || k === 'leg') drawClouds(m, g, c, point, dusk, dpr)
+  if (!s.still && rise > 0.34 && k !== 'open') onMap(() => gulls(m, g, now, y0, y1, clamp(dusk * 2 - 1)))
+  if (k === 'rise' || k === 'leg') drawClouds(m, g, c, point, life, dusk, dpr)
+}
+
+// Puffs of dust stay behind on the road, grow and fade
+function dust(g, m, done, power) {
+  const step = 26 * m.u
+  for (let n = 0; n < 7; n++) {
+    const at = (Math.floor(done / step) - n) * step, age = (done - at) / (7 * step), q = along(m, at - 34 * m.u), side = (Math.round(at / step) % 2 ? 1 : -1) * mix(5, 17, age) * m.u
+    g.fillStyle = `rgba(255,246,222,${0.62 * (1 - age) * power})`
+    g.beginPath()
+    g.arc(q.x - Math.sin(q.a) * side, q.y + Math.cos(q.a) * side, mix(4, 15, age) * m.u, 0, TAU)
+    g.fill()
+  }
 }
 
 // The hero becomes the first photo on the map: its soft surroundings draw in, and the frame closes

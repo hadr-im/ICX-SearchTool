@@ -30,7 +30,8 @@ export default function StageSection({ onReady }) {
 
   useEffect(() => {
     const still = reduced(), el = root.current, s = (st.current = new Stage(cv.current, intro))
-    let raf, idle, last = 0, p = 0, seen = true, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, odd = false
+    let raf, idle, last = 0, p = 0, seen = true, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
+    const touch = matchMedia('(pointer: coarse)').matches
     s.still = still
     played = true
     if (import.meta.env.DEV) window.__stage = s
@@ -153,10 +154,10 @@ export default function StageSection({ onReady }) {
         if (before <= RISE.a && p > RISE.a && s.busy(now)) { s.hero.t0 -= dt * 4; p = RISE.a } // first finish the change of photo, quickly
       }
       if (mode !== 'intro' && !still && p < 0.05 && now - Math.max(auto, touched.current) > 5.2) { auto = now; if (s.go(s.place + 1, now)) setCur(s.place) }
-      // at a stop the sea and the boats move at half the frames, which is enough for them
+      // at a stop the wind, the sea and the boats go on. On a phone 30 times a second, which is enough for them and spares the battery.
       const moving = p !== lastP || Math.abs(s.tx - s.mx) + Math.abs(s.ty - s.my) > 0.004
-      odd = !odd
-      if (mode === 'intro' || p < RISE.b || moving || s.dirty || (!still && odd && p < LAST.b)) { s.dirty = false; s.render(now, t, p); lastP = p }
+      const alive = !still && p < LAST.b && now - drawn > (touch ? 0.03 : 0)
+      if (mode === 'intro' || p < RISE.b || moving || s.dirty || alive) { s.dirty = false; drawn = now; s.render(now, t, p); lastP = p }
       if (p !== shown) { words(p); shown = p }
     }
 

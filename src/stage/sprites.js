@@ -20,36 +20,40 @@ const puffs = (g, color) => {
   g.fill()
 }
 
+const leaves = (g, r, w, c, turn) => {
+  g.fillStyle = c
+  for (let i = 0; i < 9; i++) {
+    g.save()
+    g.rotate((i / 9) * TAU + turn)
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.5, -w, r, 0); g.quadraticCurveTo(r * 0.5, w, 0, 0); g.fill()
+    g.restore()
+  }
+}
+const grove = (g, tree) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.save(); g.translate((i - 1.5) * 34, (j - 1) * 34); tree(g); g.restore() } }
+
 const art = {
-  palm(g) {
-    const leaves = (r, w, c, turn) => {
-      g.fillStyle = c
-      for (let i = 0; i < 9; i++) {
-        g.save()
-        g.rotate((i / 9) * TAU + turn)
-        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.5, -w, r, 0); g.quadraticCurveTo(r * 0.5, w, 0, 0); g.fill()
-        g.restore()
-      }
-    }
-    g.save(); g.translate(5, 7); leaves(27, 8, 'rgba(60,40,10,.2)', 0); g.restore()
-    leaves(27, 8, LEAF, 0)
-    leaves(18, 5, LEAF2, 0.35)
-    dot(g, 0, 0, 3.4, '#8c5a2c')
-  },
-  tree(g) { dot(g, 3, 4, 12, 'rgba(60,40,10,.2)'); dot(g, 0, 0, 12, '#5f8f55'); dot(g, -3, -3, 6.5, '#7fae6d') },
-  grove(g) { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.save(); g.translate((i - 1.5) * 34, (j - 1) * 34); art.tree(g); g.restore() } },
+  // the wind moves palms, trees and parasols, so their shadows, leaves and tops are separate pictures
+  palmshade(g) { leaves(g, 27, 8, INK, 0) },
+  palm(g) { leaves(g, 27, 8, LEAF, 0) },
+  crown(g) { leaves(g, 18, 5, LEAF2, 0.35); dot(g, 0, 0, 3.4, '#8c5a2c') },
+  treeshade(g) { dot(g, 3, 4, 12, 'rgba(60,40,10,.2)') },
+  tree(g) { dot(g, 0, 0, 12, '#5f8f55'); dot(g, -3, -3, 6.5, '#7fae6d') },
+  groveshade(g) { grove(g, art.treeshade) },
+  grove(g) { grove(g, art.tree) },
   field(g) {
     g.beginPath(); g.roundRect(-70, -48, 140, 96, 8); g.clip()
     g.fillStyle = '#e9b23e'; g.fillRect(-70, -48, 140, 96)
     g.strokeStyle = '#8fae4e'; g.lineWidth = 7
     for (let y = -42; y < 50; y += 15) { g.beginPath(); g.moveTo(-70, y); g.lineTo(70, y); g.stroke() }
   },
-  umbrella(g, [a, b]) {
+  towel(g, [a]) {
     dot(g, 6, 8, 18, 'rgba(60,40,10,.2)')
     g.save(); g.translate(30, 4); g.rotate(0.25)
     g.fillStyle = a; g.beginPath(); g.roundRect(-8, -15, 16, 30, 2); g.fill()
     g.fillStyle = CREAM; g.fillRect(-8, 6, 16, 4)
     g.restore()
+  },
+  umbrella(g, [a, b]) {
     for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 18, (i / 8) * TAU, ((i + 1) / 8) * TAU); g.fill() }
     dot(g, 0, 0, 2, INK)
   },
@@ -133,9 +137,10 @@ const art = {
 }
 
 // How much room each one needs (half of its width), and its variants
+const PARASOLS = [[RED, CREAM], [SUN, CREAM], [BLUE, CREAM], [SKY, '#fff']]
 const KIND = {
-  palm: [36], tree: [18], grove: [78], field: [82], mosque: [100], fort: [112], theatre: [108], cloud: [112], shade: [112], rock: [36, 1, 2, 3], houses: [146, 1, 2, 3, 4],
-  umbrella: [46, [RED, CREAM], [SUN, CREAM], [BLUE, CREAM], [SKY, '#fff']],
+  palm: [36], palmshade: [36], crown: [36], tree: [18], treeshade: [18], grove: [78], groveshade: [78], field: [82], mosque: [100], fort: [112], theatre: [108], cloud: [112], shade: [112], rock: [36, 1, 2, 3], houses: [146, 1, 2, 3, 4],
+  umbrella: [46, ...PARASOLS], towel: [46, ...PARASOLS],
   boat: [52, ['#fffdf7', '#d79b5c'], [RED, CREAM], ['#fffdf7', SKY], [SUN, '#8c5a2c']],
 }
 export const room = (kind) => KIND[kind][0]
@@ -162,7 +167,8 @@ export function train(g, length = 4) {
 }
 
 // A louage from above: white, red stripe, sign on the roof
-export function louage(g, night) {
+// blink: 0 to 1, the light of its indicators while it waits
+export function louage(g, night, blink = 0) {
   const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() }
   if (night > 0.01) {
     const l = g.createRadialGradient(30, 0, 2, 60, 0, 120)
@@ -182,4 +188,5 @@ export function louage(g, night) {
   box(-4, -5.5, 5, 11, 1.8, '#f2c14e')
   box(26, -11, 3, 4.4, 1.4, '#ffe9a8')
   box(26, 6.6, 3, 4.4, 1.4, '#ffe9a8')
+  if (blink > 0.02) for (const [x, y] of [[25, -12.5], [25, 12.5], [-27, -12.5], [-27, 12.5]]) { dot(g, x, y, 7, `rgba(255,150,30,${0.3 * blink})`); dot(g, x, y, 2.6, `rgba(255,160,40,${blink})`) }
 }

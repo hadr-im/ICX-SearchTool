@@ -4,6 +4,7 @@ import { HERO, BENEFITS } from '../content.js'
 import { Lens } from './lens.js'
 import { intro, INTRO, WAIT, OPEN, TEXT } from './intro.js'
 import { trail, layout, where, SEGS, STOPS } from './trail.js'
+import { prepare } from './map.js'
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const seg = (t, a, b) => clamp((t - a) / (b - a))
@@ -42,7 +43,8 @@ export class Stage {
     if (this.rested) return
     this.rested = true
     this.release()
-    const pause = () => new Promise((r) => setTimeout(r, 60))
+    const pause = (ms = 60) => new Promise((r) => setTimeout(r, ms))
+    await prepare(this.map, this.dpr, () => pause(12))
     for (const k of new Set([...HERO.map((h) => h.photo), ...BENEFITS.flatMap((b) => b.shots.map((x) => x[0]))])) { await this.load(k); await pause() }
     for (const h of HERO) { await this.load(h.photo, true); await pause() }
     for (const x of BENEFITS[0].shots) { await this.load(x[0], true); await pause() }
