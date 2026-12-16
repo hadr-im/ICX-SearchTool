@@ -22,10 +22,10 @@ export default function Header({ nav, show }) {
   useEffect(() => {
     let y = scrollY
     const onScroll = () => {
-      const n = scrollY, film = document.getElementById('top'), past = film && n > film.offsetHeight - innerHeight * 1.05
+      const n = scrollY, film = document.getElementById('top'), past = film && n > film.offsetHeight - innerHeight * 1.05, trail = film && n > innerHeight * 0.3
       if (Math.abs(n - y) < 6) return
       ref.current.dataset.away = past && n > y ? '1' : ''
-      ref.current.dataset.solid = past ? '1' : ''
+      ref.current.dataset.solid = past || trail ? '1' : '' // the map is bright and the logo is white
       y = n
     }
     addEventListener('scroll', onScroll, { passive: true })

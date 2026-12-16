@@ -16,7 +16,7 @@ uniform sampler2D tA, tB;
 uniform vec4 rA, rB;      // where each photo lies on the screen, in pixels
 uniform vec2 uSize, uC, texA, texB;
 uniform float uDpr, uR, uR0, uM, uDir, uTwist, uEdge, uSoft, uFoot, uFloor, uGlass, uHas, uOpen, uFrame, uSpan, uRot, uGlint, uBare, uDive;
-uniform float uShade;
+uniform float uShade, uHem;
 uniform float uArc, uLine, uMarks, uLong, uGap, uDark;
 out vec4 color;
 
@@ -100,7 +100,7 @@ void main() {
     float dim = smoothstep(0.95, 2.15, d / max(uR, uR0 * 0.6)) * uGlass;
     c = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), 0.12 * dim);
     c *= 1.0 - dim * (0.5 + 0.25 * uDark);
-    back = vec4(c, 1.0) * (1.0 - smoothstep(uEdge * 0.5, uEdge, d));
+    back = vec4(c, 1.0) * (1.0 - smoothstep(uEdge * uHem, uEdge, d));
   }
   float gap = length(v - vec2(0.0, uR * 0.02)) / max(uR, 1.0) - 1.0;
   float shade = 0.5 * uShade * (1.0 - uOpen) * uGlass * exp(-max(gap, 0.0) * 13.0) * step(1.0, uR);
@@ -190,9 +190,9 @@ export class Lens {
 
   // Draws into the 2D context g. a, b: { key, image, rect }. m: 0 shows a, 1 shows b.
   // edge: how far the picture around the lens reaches, 0 for the lens alone. foot: the dark floor under the thumbnails, darkest from `floor` down. twist: 1 brings the photo closer, for a lens that arrives or leaves. dive: how much closer the old photo gets while it fades.
-  // shade: the shadow of a closed lens.
+  // hem: where the picture around the lens starts to fade, as a part of edge. shade: the shadow of a closed lens.
   // open: 1 lets the top and bottom melt into the picture. frame: strength of the gold. span: length of the arcs. Without a, only the frame is drawn.
-  draw(g, { a, b = null, x, y, r, r0 = r, m = 0, dir = 1, twist = 0, edge = 0, soft = 0, foot = 0, floor = this.H, glass = 1, open = 0, frame = 1, span = 1, dive = 0.06, look = LOOK, rot = 0, glint = -9, shade = 1 }) {
+  draw(g, { a, b = null, x, y, r, r0 = r, m = 0, dir = 1, twist = 0, edge = 0, soft = 0, foot = 0, floor = this.H, glass = 1, open = 0, frame = 1, span = 1, dive = 0.06, look = LOOK, rot = 0, glint = -9, shade = 1, hem = 0.5 }) {
     const { gl, u, W, H, dpr } = this
     if (a) for (const [i, s, rect, tex] of [[0, a, 'rA', 'texA'], [1, b || a, 'rB', 'texB']]) {
       const t = s && this.photo(s.key, s.image)
@@ -204,7 +204,7 @@ export class Lens {
     }
     gl.uniform2f(u.uSize, W, H)
     gl.uniform2f(u.uC, x, y)
-    for (const [k, v] of Object.entries({ uDpr: dpr, uR: r, uR0: r0, uM: b ? m : 0, uDir: dir, uTwist: twist, uEdge: edge, uSoft: soft, uFoot: foot, uFloor: floor, uGlass: glass, uHas: b ? 1 : 0, uOpen: open, uFrame: frame, uSpan: span, uRot: rot, uGlint: glint, uBare: a ? 0 : 1, uDive: dive, uShade: shade, uArc: look.arc, uLine: look.line, uMarks: look.marks, uLong: look.long, uGap: look.gap, uDark: look.dark })) gl.uniform1f(u[k], v)
+    for (const [k, v] of Object.entries({ uDpr: dpr, uR: r, uR0: r0, uM: b ? m : 0, uDir: dir, uTwist: twist, uEdge: edge, uSoft: soft, uFoot: foot, uFloor: floor, uGlass: glass, uHas: b ? 1 : 0, uOpen: open, uFrame: frame, uSpan: span, uRot: rot, uGlint: glint, uBare: a ? 0 : 1, uDive: dive, uShade: shade, uHem: hem, uArc: look.arc, uLine: look.line, uMarks: look.marks, uLong: look.long, uGap: look.gap, uDark: look.dark })) gl.uniform1f(u[k], v)
     // only the part of the screen that changes
     const q = edge > 0 ? edge : r * 1.4, x0 = Math.max(0, Math.floor((x - q) * dpr)), y0 = Math.max(0, Math.floor((y - q) * dpr))
     const w = Math.min(this.cv.width, Math.ceil((x + q) * dpr)) - x0, h = Math.min(this.cv.height, Math.ceil((y + q) * dpr)) - y0

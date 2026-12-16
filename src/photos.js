@@ -12,6 +12,7 @@ export const PHOTOS = {
   // the hero
   mosque: { ...C('Tunezja, Sousse Medina - panoramio.jpg', 'Mietek Ł', 'CC BY-SA 3.0'), alt: 'The round tower and wall of the Great Mosque between palm trees', r: 1.496, fx: 0.45, fy: 0.5, max: true },
   medina: { ...C('Grande Mosquée sousah.jpg', 'Ben guedria houcine', 'CC BY-SA 4.0'), alt: 'The courtyard of the Great Mosque, white houses and the port of Sousse from above', r: 1.5, fx: 0.42, fy: 0.55 },
+  souk: { ...C('Medina Life.jpg', 'Hamed Gamaoun', 'CC BY-SA 4.0'), alt: 'People walking down a paved lane of the medina, beside a painted wall that says Welcome', r: 0.665, fx: 0.5, fy: 0.62 },
   fort: { ...C('Ribat de Sousse 13.JPG', 'Fehmi bouguezzi', 'CC BY-SA 4.0'), alt: 'The gate and tower of the Ribat in warm light', r: 4 / 3, fx: 0.5, fy: 0.5 },
   shore: { ...C('Beb bhar souse.jpg', 'Oussema suifi', 'CC BY-SA 4.0'), alt: 'Waves breaking on golden rocks by the sea in Sousse', r: 4 / 3, fx: 0.5, fy: 0.5 },
   hergla: { ...C('Hergla Beach.jpg', 'HalloulimedAmeur', 'CC BY-SA 4.0'), alt: 'Two people in a small boat at sunrise off Hergla', r: 1.405, fx: 0.49, fy: 0.55 },

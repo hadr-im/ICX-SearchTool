@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { HERO } from '../content.js'
 import { src, PHOTOS } from '../photos.js'
 
-const N = HERO.length
+const N = HERO.length, HALF = Math.floor(N / 2)
 
 export function HeroText({ place, cur }) {
   return (
@@ -35,7 +35,7 @@ export function Places({ cur, pick }) {
         <Arrow side={-1} onClick={() => pick(cur - 1)} />
         <div className="relative h-[3.9rem] w-[min(62vw,15.5rem)] wide:h-[4.6rem] wide:w-[35rem]">
           {HERO.map((h, i) => {
-            const at = ((i - cur + N + N / 2) % N) - N / 2, jump = Math.abs(at - (before.current[i] ?? at)) > 1
+            const at = ((i - cur + N + HALF) % N) - HALF, jump = Math.abs(at - (before.current[i] ?? at)) > 1
             before.current[i] = at
             return (
               <button key={h.photo} onClick={() => pick(i)} aria-label={h.name} aria-pressed={i === cur} tabIndex={Math.abs(at) > 2 ? -1 : 0} data-at={Math.abs(at)} data-jump={jump ? '' : undefined} style={{ '--at': at, '--side': Math.sign(at) }} className="place">
