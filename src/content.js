@@ -1,11 +1,19 @@
 // Every word and fact on the site.
+// f: the point of the photo that sits in the centre of the lens. z: zoom. tall: the same for phones, when it needs to differ.
+// sky: how far the photo may slide down when there is only plain sky at its top (the sky is continued).
 export const HERO = [
-  { photo: 'aerial', f: [0.55, 0.62], z: 1.25, name: 'The Great Mosque', ar: 'الجامع الكبير', line: 'Arches, palm trees and the port behind them. This is the heart of the old town.' },
-  { photo: 'door', f: [0.35, 0.62], z: 1.05, name: 'The medina', ar: 'المدينة', line: 'Studded doors, stone lanes and a cat on every other step.' },
-  { photo: 'ribat', f: [0.3, 0.2], z: 1.08, name: 'The Ribat', ar: 'الرباط', line: 'A fortress from the first centuries of Islam. Climb the tower for the view.' },
-  { photo: 'beach', f: [0.2, 0.3], z: 1.15, name: 'The beach', ar: 'الشاطئ', line: 'Clear water, warm sand and palm trees right behind you.' },
-  { photo: 'takrouna', f: [0.72, 0.4], z: 1.05, name: 'Takrouna', ar: 'تكرونة', line: 'An Amazigh village on a rock, at its best when the sun goes down.' },
-  { photo: 'gate', f: [0.5, 0.5], z: 1.1, name: 'Port El Kantaoui', ar: 'مرسى القنطاوي', line: 'White houses, boats and late dinners by the marina.' },
+  { photo: 'mosque', f: [0.45, 0.5], z: 1.02, name: 'The Great Mosque', ar: 'الجامع الكبير', line: 'Pale stone and tall palms, in the heart of the old town.' },
+  { photo: 'medina', f: [0.42, 0.55], z: 1.02, name: 'The medina', ar: 'المدينة', line: 'White houses, old walls and the port, a few streets apart.' },
+  { photo: 'fort', f: [0.5, 0.5], z: 1.02, name: 'The Ribat', ar: 'الرباط', line: 'A fortress from the first centuries of Islam. Climb the tower for the view.' },
+  { photo: 'shore', f: [0.5, 0.45], z: 1, name: 'The sea', ar: 'البحر', line: 'Blue water and golden rocks, a short walk from the old town.' },
+  { photo: 'bay', f: [0.62, 0.6], z: 1, name: 'Kantaoui beach', ar: 'شاطئ القنطاوي', line: 'White sand and clear turquoise water, right beside the port.' },
+  { photo: 'hergla', f: [0.49, 0.5], z: 1.04, name: 'Hergla', ar: 'هرقلة', line: 'A fishing village up the coast, where the boats are out before the sun.' },
+  { photo: 'takrouna', f: [0.7, 0.42], z: 1.04, tall: { f: [0.6, 0.45], z: 1.04 }, name: 'Takrouna', ar: 'تكرونة', line: 'An Amazigh village on a rock, at its best when the sun goes down.' },
+  { photo: 'quay', f: [0.45, 0.5], z: 1.02, name: 'Port El Kantaoui', ar: 'مرسى القنطاوي', line: 'White houses and boats around a quiet marina.' },
+  { photo: 'masts', f: [0.35, 0.4], z: 1, name: 'The marina', ar: 'المارينا', line: 'Boats, palm trees and the first lights of the evening.' },
+  { photo: 'dusk', f: [0.45, 0.6], z: 1, name: 'The square', ar: 'الساحة', line: 'Café terraces between white walls and palm trees.' },
+  { photo: 'gate', f: [0.5, 0.5], z: 1.02, name: 'Kantaoui at night', ar: 'القنطاوي ليلاً', line: 'The same port after dark, when the lights come on.' },
+  { photo: 'fountain', f: [0.52, 0.55], z: 1, name: 'The fountain', ar: 'النافورة', line: 'Water and colour in the port, after dark.' },
 ]
 // The stops on the trail. tint is the background colour. icons are drawn beside the road on the way there.
 export const BENEFITS = [

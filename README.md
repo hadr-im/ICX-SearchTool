@@ -10,18 +10,20 @@ React, Tailwind, GSAP and Lenis. One canvas draws the intro, the hero lens and t
 ## Where things live
 - `src/content.js`: every word and fact, the hero places, the benefits, their photos and background colours
 - `src/photos.js`: each photo with its author and licence
-- `src/stage/Stage.js`: the film. `intro()` is the globe, `lens()` and `blades()` are the lens, `road()` and `louage()` are the trail
+- `src/stage/Stage.js`: the film. `road()` and `louage()` are the trail
+- `src/stage/intro.js`: the opening
+- `src/stage/lens.js`: the glass lens and the change from photo to photo
 - `src/stage/icons.js`: the line drawings
 - `src/lib.js`: smooth scrolling and the limit that stops fast scrolling from skipping a benefit
 - `src/sections/`: the rest of the page
 
 ## Tune the feel
-- Intro length: `INTRO` and the times inside `intro()` in `Stage.js`
+- Intro length: `INTRO`, `WAIT`, `OPEN` and the scene times in `intro.js`
 - Scroll distance per drive and per benefit: `HOLD`, `SWAP` and `LEG` in `Stage.js`
 - Top speed on the trail: `cap` in `StageSection.jsx`
 
 ## Design skills, already in `.claude/skills`
-Emil Kowalski's set, LottieFiles motion-design and Impeccable. In Claude Code, run `/impeccable init`, then `/impeccable hooks on`.
+Impeccable. In Claude Code, run `/impeccable init`, then `/impeccable hooks on`.
 
 ## Check before launch
 - Programme durations and weekly hours come from general AIESEC sources. Confirm them for this committee.

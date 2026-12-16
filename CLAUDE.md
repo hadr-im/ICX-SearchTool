@@ -6,32 +6,40 @@ A scroll-driven website that makes people want to visit Sousse, Tunisia, then co
 Status: prototype 2. The concept is in place. What remains is polish, real phone testing and missing content.
 
 ## Direction set by the owner
-- Inspired by the League of Legends champion select: gold lens, sharp centre, blurred sides, a ring that moves. Take the idea only. Never use Riot's art, names or logos.
+- Inspired by the League of Legends champion select: a lens, sharp centre, sides that blur more and more, a ring that moves. Take the idea only. Never use Riot's art, names or logos.
 - Real HD photographs of Sousse. Never replace them with drawn or 3D scenes: an illustrated 3D version was built and rejected. Small line drawings are fine as motion graphics in the intro and beside the road.
 - One continuous, smooth story, light and fast. Not overdesigned, and nothing that looks generated.
 - Rejected, don't bring back: travelling through arches and doors cut out of the photos. The cut-outs never lined up with the real arches, and fast scrolling skipped them.
+- Also rejected, in the hero and intro: aperture blades, 3D metal arcs (Three.js), a plain glass edge, rays and diamonds around the dial, monuments, plane and cursor, a camera pan between photos, rings of glass that twist the photo, a heavy even blur, a globe intro, an illustrated sunrise over the sea, a blue map, a muted version of the tiles (soft blue, ring circles, or tiles on the night), a red ring around the photo, a lone gold tile star as the opening, a camera that pulls back, a logo that only draws its outline, logo strokes that spin in as coloured pieces, rings of bright colour, a star-shaped window onto the photo or the map, a star that turns into a circle, a logo that only writes itself in ink on an empty screen (too weak as a hook), a logo that fills with plain red, a second wall of tiles after the logo (repeats the first), scene after scene opening as a circle (boring), a logo that flips like a coin, a flag that sweeps in as a waving cloth, a photo that comes into focus behind the map, the photo inside the shape of the country, several waves, the gold frame around the logo.
+- When a direction is unclear, ask Selim short questions before building.
 
 ## The story, in order
-1. Intro, about 7 s, small and centred: click, globe, plane, Tunisia, pin on Sousse, monuments around the rim. Skippable.
-2. Hero: the globe becomes the lens. Six places, changed by thumbnails, swipe, arrow keys or on a timer. The aperture shuts, the ring turns, the next photo opens.
+1. Intro, about 3.5 s, a flat motion design film. Every shot turns into the next one, and no movement is used twice. Wall: bright blue and yellow Tunisian tiles on cream are laid from the edges of the screen to the middle. Gather: they fly together and the committee's logo comes out of them in cream, with the loading count below (0 to 100 %). Selim approved these two, don't change them. Melt, quick (0.66 s): the gaps between the letters close like a liquid while the long strokes slide back and a red light grows behind, and before the last gaps are gone the crescent and star open from a thin line, so the logo becomes the disc of the flag, which has the same size. Shrink, quick (0.42 s): the red draws back into the shape of Tunisia and the disc becomes the pin on Sousse. Fly: the camera flies down to Sousse, the first photo comes towards it and settles, and the gold frame of the hero draws itself. Selim approved the whole intro on 16 December 2026, don't change it without asking. Any tap, key or scroll runs it fast to the end.
+2. Hero: one photo fills the screen, sharp inside the lens, blur growing towards the sides. The frame has a gold arc on each side, a hairline outside it and fine marks inside, open at the top and bottom. Twelve places, changed by thumbnails, arrows, swipe, arrow keys or on a timer. Photos fade into each other while the arcs draw in and open again and a light runs along them. The same lens carries the benefits.
 3. Trail: the lens closes into a louage (the shared minibus, white with a red stripe) that drives a road as you scroll.
 4. Six benefits, one per screen, two beats of text each, each with its own background colour: centre, transport, beaches, stones, sun, night.
 5. The last lens opens to full screen, then: committee, opportunities, flight ticket. Each programme has its own page at `#global-volunteer`, `#global-talent` and `#global-teacher`.
 
 ## Stack
-React 19, Vite, Tailwind 4 (theme in `src/index.css`), GSAP with ScrollTrigger, Lenis, d3-geo, Canvas 2D. Plain JavaScript.
+React 19, Vite, Tailwind 4 (theme in `src/index.css`), GSAP with ScrollTrigger, Lenis, Canvas 2D, and one small WebGL2 shader for the lens. Plain JavaScript.
 
 ## Where things live
 - `src/content.js`: every word and fact. Edit copy here, not in components.
 - `src/photos.js`: photos with author, licence, aspect ratio and focus point.
-- `src/stage/Stage.js`: the film on one canvas. `intro`, `drawHero`, `lens`, `blades`, `ring`, `road`, `louage`, and `render` as the entry point.
+- `src/stage/Stage.js`: the film on one canvas. `drawHero`, `drawLens`, `road`, `louage`, and `render` as the entry point.
+- `src/stage/intro.js`: the opening film. `TURN`, `MELT` and `ARRIVE` are its beats, `FLOW` is how long the melt takes. `gather` is the wall and how it pulls together, `mark` the logo, `flow` the liquid: `distances` turns a shape into a grid of distances to its edge, `between` mixes the grids of the logo and the flag, `outline` draws where the mix is zero. `emblem` is the disc of the flag, `country` the shrink and the flight.
+- `src/stage/logo.json`, `src/assets/logo.svg`, `src/assets/icon.svg`: the committee's logo in vectors, made from `public/photos/hadrumet.png` by `scripts/logo.mjs`. Don't redraw or recolour it.
+- `src/stage/lens.js`: the lens, its frame, the fade and the blur around it, in one shader. `LOOK` holds the sizes of the frame, the fine one, chosen by Selim. Drawn off screen, then copied onto the stage.
+- `src/stage/geo.json`: the outline of Tunisia for the intro, made by `scripts/geo.mjs`.
+- `src/sections/Hero.jsx`: the hero text and the strip of places.
 - `src/sections/StageSection.jsx`: connects scroll to the stage, the text over it, the settle behaviour and the keyboard.
 - `src/lib.js`: Lenis setup and the limit on how far one scroll gesture can jump.
 
 ## Settings that change the feel
 | Setting | File | Now |
 |---|---|---|
-| `INTRO` | `Stage.js` | 7.4 s (the beats are hard-coded inside `intro`) |
+| `INTRO`, `WAIT`, `OPEN` | `intro.js` | 3.5 s, holds on the logo at 1.05 s until the first photo is ready, opens onto the hero from 2.42 s |
+| `CHANGE` | `Stage.js` | 1.1 s to fade from one place to the next |
 | `HOLD`, `SWAP`, `LEG` | `Stage.js` | 0.4, 0.8, 1.7 screens of scroll |
 | `cap` | `StageSection.jsx` | 1.55 screens per second, top speed |
 | `scroll.guard` | `StageSection.jsx` | 0.3 of a screen ahead at most |
@@ -48,15 +56,20 @@ React 19, Vite, Tailwind 4 (theme in `src/index.css`), GSAP with ScrollTrigger, 
 - Don't invent facts, numbers, testimonials or partners.
 
 ## Skills in `.claude/skills`
-- `animate`, `choreograph`, `animation-performance`, `review-animations` (Emil Kowalski) and `motion-design` (LottieFiles): any motion work.
-- `mobile-native`, `gestures`: touch work.
 - `impeccable`: design review and polish. `/impeccable init` and `/impeccable hooks on` have not been run yet.
+- Not installed, although earlier notes listed them: `animate`, `choreograph`, `animation-performance`, `review-animations`, `motion-design`, `mobile-native`, `gestures`.
 
 ## Known gaps
 - Never tested on a real phone. Only simulated desktop and mobile were tested.
-- Photos load from Unsplash and Wikimedia. `npm run photos` should download them and serve them locally, but it has never been run.
+- Photos are served locally from `public/photos` (`npm run photos` was run on 16 December 2026). Run it again after adding a photo.
 - `Stage.js` and `StageSection.jsx` are written very densely. Format and split them before large changes, without changing behaviour.
 - The medina lane photo is only 1800 px wide. It is currently unused.
-- Missing: official AIESEC logo, contact details, team photos.
+- Very hard wheel scrolling can leave the film before the second beat of the last benefit and the final lens opening.
+- Going home from the bottom of the page replays the whole film backwards (about 14 s).
+- `photos-src/medina.jpg`, our colour-adjusted copy of a CC0 photo, is no longer used: Selim chose another medina picture. Selim's first medina picture stays out of the published site: its photographer and licence are unknown.
+- Four photos Selim chose for a later section are in `photos-src/later`, with credits in `photos-src/README.md`.
+- Selim has the coat of arms of the city of Sousse (an SVG of the municipal flag). Not used: ask the city before showing it, as it can look like an official partnership.
+- Missing: official AIESEC logo (the committee has its own, in use), contact details, team photos.
+- The Kantaoui beach photo in the hero (`bay`) is only 1024 px wide, the largest version published. Replace it if a larger one turns up.
 - "Browse" links go to the aiesec.org home page. The owner also wants a search tool for incoming opportunities (Volunteer, Talent, Teacher). It is not built.
 - To confirm with the committee: programme durations and weekly hours, travel times, the 2 dinar metro fare, 3,200 hours of sun, 26 °C sea.

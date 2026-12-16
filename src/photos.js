@@ -6,7 +6,20 @@
 const local = Object.values(import.meta.glob('./photos.local.json', { eager: true, import: 'default' }))[0]
 const U = (id, by) => ({ u: id, by, lic: 'Unsplash License', link: 'https://unsplash.com/license' })
 const C = (file, by, lic) => ({ c: file, by, lic, link: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, '_'))}` })
+// a file of our own, already in the project
+const L = (file, by, lic) => ({ file, by, lic })
 export const PHOTOS = {
+  // the hero
+  mosque: { ...C('Tunezja, Sousse Medina - panoramio.jpg', 'Mietek Ł', 'CC BY-SA 3.0'), alt: 'The round tower and wall of the Great Mosque between palm trees', r: 1.496, fx: 0.45, fy: 0.5, max: true },
+  medina: { ...C('Grande Mosquée sousah.jpg', 'Ben guedria houcine', 'CC BY-SA 4.0'), alt: 'The courtyard of the Great Mosque, white houses and the port of Sousse from above', r: 1.5, fx: 0.42, fy: 0.55 },
+  fort: { ...C('Ribat de Sousse 13.JPG', 'Fehmi bouguezzi', 'CC BY-SA 4.0'), alt: 'The gate and tower of the Ribat in warm light', r: 4 / 3, fx: 0.5, fy: 0.5 },
+  shore: { ...C('Beb bhar souse.jpg', 'Oussema suifi', 'CC BY-SA 4.0'), alt: 'Waves breaking on golden rocks by the sea in Sousse', r: 4 / 3, fx: 0.5, fy: 0.5 },
+  hergla: { ...C('Hergla Beach.jpg', 'HalloulimedAmeur', 'CC BY-SA 4.0'), alt: 'Two people in a small boat at sunrise off Hergla', r: 1.405, fx: 0.49, fy: 0.55 },
+  quay: { ...C('Port El Kantaoui(js)2.jpg', 'Jerzystrzelecki', 'CC BY 3.0'), alt: 'Boats in front of the white houses of Port El Kantaoui', r: 1.5, fx: 0.45, fy: 0.55 },
+  bay: { ...L('photos-src/kantaoui-beach.jpg', 'eugenijusr', 'CC BY 2.0'), link: 'https://www.flickr.com/photos/24172628@N08/2512067430', alt: 'A white beach and clear turquoise water at Port El Kantaoui', r: 1.59, fx: 0.62, fy: 0.6 },
+  masts: { ...C('Port El Kantaoui - panoramio (31).jpg', 'Jorge Franganillo', 'CC BY 3.0'), alt: 'The marina of Port El Kantaoui as the lights come on', r: 1.5, fx: 0.35, fy: 0.4, max: true },
+  fountain: { ...C('Fontaine Magique de Port Kantaoui.jpg', 'Monaam Ben Fredj', 'CC BY-SA 4.0'), alt: 'The fountain of Port El Kantaoui lit in colours at night', r: 1.5, fx: 0.52, fy: 0.55 },
+  // the trail and the pages
   aerial: { ...U('photo-1624921768886-5d12e2cdc584', 'Amal Bourkhis'), alt: 'The Great Mosque, palm trees and port of Sousse from above', r: 4 / 3, fx: 0.55, fy: 0.5 },
   lane: { ...U('photo-1722192427929-fb316542df40', 'Shell Chapman'), alt: 'A cobbled lane with blue balconies in the medina', r: 0.45, fx: 0.5, fy: 0.55 },
   door: { ...U('photo-1695305968256-27efe95ec2ad', 'D Jonez'), alt: 'A cat sitting in front of a studded blue door', r: 0.806, fx: 0.4, fy: 0.6 },
@@ -23,7 +36,7 @@ export const PHOTOS = {
   marina: { ...C("Marina du port El Kantaoui, Tunisie 2013.jpg", "Habib M'henni", 'CC BY-SA 3.0'), alt: 'Boats in the marina of Port El Kantaoui', r: 1.549, fx: 0.35, fy: 0.6 },
   dusk: { ...C('Port El Kantaoui - panoramio (33).jpg', 'Jorge Franganillo', 'CC BY 3.0'), alt: 'Café terraces at Port El Kantaoui at dusk', r: 1.5, fx: 0.4, fy: 0.6, max: true },
 }
-const STEPS = [960, 1280, 1920, 3840]
+const STEPS = [320, 960, 1280, 1920, 3840]
 export const src = (k, w) => { const p = PHOTOS[k], s = STEPS.find((x) => x >= w) || 3840
   if (local?.[k]) return `${import.meta.env.BASE_URL}photos/${k}-${s}.webp`
   return p.u ? `https://images.unsplash.com/${p.u}?w=${s}&q=82&auto=format&fit=max` : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.c)}${s > 1920 && p.max ? '' : `?width=${s}`}` }
