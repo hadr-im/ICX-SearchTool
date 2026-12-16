@@ -45,7 +45,7 @@ export default function StageSection({ onReady }) {
     let lw = innerWidth, lh = innerHeight; const size = () => { const touch = matchMedia('(pointer: coarse)').matches; if (touch && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return; lw = innerWidth; lh = innerHeight; s.resize(); name(); shown = -1 }
     const gaze = (e) => { if (!still && e.pointerType === 'mouse') { s.tx = (e.clientX / innerWidth - 0.5) * 2; s.ty = (e.clientY / innerHeight - 0.5) * 2 } }
     addEventListener('resize', size); addEventListener('pointermove', gaze); document.fonts?.ready.then(() => { name(); s.dirty = true }); raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); s.lens?.dispose(); clearTimeout(idle); io.kill(); scroll.guard = null; removeEventListener('scroll', onScroll); removeEventListener('keydown', key); removeEventListener('resize', size); removeEventListener('pointermove', look) }
+    return () => { cancelAnimationFrame(raf); s.lens?.dispose(); clearTimeout(idle); io.kill(); scroll.guard = null; removeEventListener('scroll', onScroll); removeEventListener('keydown', key); removeEventListener('resize', size); removeEventListener('pointermove', gaze) }
   }, [])
   useEffect(() => { const l = scroll.lenis; if (!intro) { l?.start(); onReady?.(); return }
     // scrolling waits for the end of the intro. The scrollbar stays, so the page never changes width.

@@ -16,7 +16,6 @@ export const PHOTOS = {
   shore: { ...C('Beb bhar souse.jpg', 'Oussema suifi', 'CC BY-SA 4.0'), alt: 'Waves breaking on golden rocks by the sea in Sousse', r: 4 / 3, fx: 0.5, fy: 0.5 },
   hergla: { ...C('Hergla Beach.jpg', 'HalloulimedAmeur', 'CC BY-SA 4.0'), alt: 'Two people in a small boat at sunrise off Hergla', r: 1.405, fx: 0.49, fy: 0.55 },
   quay: { ...C('Port El Kantaoui(js)2.jpg', 'Jerzystrzelecki', 'CC BY 3.0'), alt: 'Boats in front of the white houses of Port El Kantaoui', r: 1.5, fx: 0.45, fy: 0.55 },
-  bay: { ...L('photos-src/kantaoui-beach.jpg', 'eugenijusr', 'CC BY 2.0'), link: 'https://www.flickr.com/photos/24172628@N08/2512067430', alt: 'A white beach and clear turquoise water at Port El Kantaoui', r: 1.59, fx: 0.62, fy: 0.6 },
   masts: { ...C('Port El Kantaoui - panoramio (31).jpg', 'Jorge Franganillo', 'CC BY 3.0'), alt: 'The marina of Port El Kantaoui as the lights come on', r: 1.5, fx: 0.35, fy: 0.4, max: true },
   fountain: { ...C('Fontaine Magique de Port Kantaoui.jpg', 'Monaam Ben Fredj', 'CC BY-SA 4.0'), alt: 'The fountain of Port El Kantaoui lit in colours at night', r: 1.5, fx: 0.52, fy: 0.55 },
   // the trail and the pages

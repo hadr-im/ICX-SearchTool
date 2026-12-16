@@ -3,7 +3,7 @@
 Nothing in this folder is published with the site. `npm run photos` reads it.
 
 - `medina.jpg`: not used any more. Original by Roquex, CC0, https://commons.wikimedia.org/wiki/File:Sousse2.jpg, colours warmed.
-- `kantaoui-beach.jpg`: the Kantaoui beach photo in the hero. eugenijusr, CC BY 2.0, https://www.flickr.com/photos/24172628@N08/2512067430
+- `kantaoui-beach.jpg`: not used any more, only 1024 px wide. eugenijusr, CC BY 2.0, https://www.flickr.com/photos/24172628@N08/2512067430
 - `sousse-first-version.jpg`: the first medina photo, 1200 px wide, photographer and licence unknown. Reference only, do not publish.
 
 ## `later/`: chosen by Selim, kept for another section
