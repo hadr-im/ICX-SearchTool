@@ -6,7 +6,7 @@ const N = HERO.length
 
 export function HeroText({ place, cur }) {
   return (
-    <div className="absolute inset-x-5 top-[5.8rem] max-md:top-[4.3rem] [text-shadow:0_1px_22px_rgb(2_11_21/0.75)] text-center wide:inset-x-auto wide:left-10 wide:top-[44svh] wide:w-[calc(50vw-min(52svh,31.2vw)-3.5rem)] wide:-translate-y-1/2 wide:text-left">
+    <div className="absolute inset-x-5 top-[5.8rem] max-md:top-[4.9rem] [text-shadow:0_1px_22px_rgb(2_11_21/0.75)] text-center wide:inset-x-auto wide:left-10 wide:top-[44svh] wide:w-[calc(50vw-min(52svh,31.2vw)-3.5rem)] wide:-translate-y-1/2 wide:text-left">
       <h1 data-title className="text-[clamp(2.6rem,min(4.7vw,12svh),6.5rem)] leading-[0.95]">Sousse</h1>
       <p key={cur} className="page-in mt-4 hidden max-w-[19rem] text-[1.05rem] text-white/90 wide:block">{place.line}</p>
     </div>

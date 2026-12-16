@@ -31,7 +31,7 @@ React 19, Vite, Tailwind 4 (theme in `src/index.css`), GSAP with ScrollTrigger, 
 - `src/stage/logo.json`, `src/assets/logo.svg`, `src/assets/icon.svg`: the committee's logo in vectors, made from `public/photos/hadrumet.png` by `scripts/logo.mjs`. Don't redraw or recolour it.
 - `src/stage/lens.js`: the lens, its frame, the fade and the blur around it, in one shader. `LOOK` holds the sizes of the frame, the fine one, chosen by Selim. Drawn off screen, then copied onto the stage.
 - `src/stage/geo.json`: the outline of Tunisia for the intro, made by `scripts/geo.mjs`.
-- `src/sections/Header.jsx`: `Bar` is the navbar, also used on the programme pages: "Hadrumet / Search Tool" on the left, the logo alone in the centre, "Opportunities" with a thin gold underline on the right. Selim chose it, wants it quiet, and will improve it later.
+- `src/sections/Header.jsx`: `Bar` is the navbar, also used on the programme pages: the logo, a thin line and "Hadrumet / Search Tool" together on the left, "Opportunities" as plain text on the right. Selim wants it quiet, the logo next to the name, and no underline.
 - `src/sections/Hero.jsx`: the hero text and the strip of places.
 - `src/sections/StageSection.jsx`: connects scroll to the stage, the text over it, the settle behaviour and the keyboard.
 - `src/lib.js`: Lenis setup and the limit on how far one scroll gesture can jump.

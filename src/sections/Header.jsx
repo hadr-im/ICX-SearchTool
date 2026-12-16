@@ -2,17 +2,16 @@ import { useEffect, useRef } from 'react'
 import logo from '../assets/logo.svg'
 import { BRAND } from '../content.js'
 
-// The name on the left, the logo alone in the middle, one quiet link on the right
+// The logo, a thin line and the name on the left, one plain link on the right
 export function Bar({ nav, home }) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 [text-shadow:0_0_18px_rgb(2_11_21/0.45)] md:px-10 md:py-4">
-      <a href="#top" onClick={home} className="flex min-h-11 flex-col justify-center justify-self-start whitespace-nowrap font-display text-[1.05rem] font-[600] leading-[1.15] md:text-[1.4rem]">
-        {BRAND[0]} <span className="font-sans text-[0.76rem] font-[400] text-white/90 md:text-[0.9rem]">{BRAND[1]}</span>
+    <div className="flex items-center justify-between gap-4 px-5 py-3 [text-shadow:0_0_18px_rgb(2_11_21/0.45)] md:px-10 md:py-4">
+      <a href="#top" onClick={home} className="flex min-h-11 items-center gap-3 whitespace-nowrap md:gap-4">
+        <img src={logo} alt="" width="36" height="48" className="h-11 w-auto md:h-[3.5rem]" />
+        <span aria-hidden="true" className="h-8 w-px bg-white/60 md:h-10" />
+        <span className="font-display text-[1.15rem] font-[600] leading-[1.15] md:text-[1.45rem]">{BRAND[0]} <span className="block font-sans text-[0.8rem] font-[400] text-white/90 md:text-[0.92rem]">{BRAND[1]}</span></span>
       </a>
-      <a href="#top" onClick={home} aria-hidden="true" tabIndex={-1}><img src={logo} alt="" width="45" height="60" className="h-[2.9rem] w-auto md:h-[3.9rem]" /></a>
-      <a href="#opportunities" onClick={(e) => nav(e, 'opportunities')} className="group flex min-h-11 items-center justify-self-end text-[0.86rem] font-[450] md:text-[1rem]">
-        <span className="border-b-[1.5px] border-sun pb-1 transition-colors duration-200 group-hover:text-sun">Opportunities</span>
-      </a>
+      <a href="#opportunities" onClick={(e) => nav(e, 'opportunities')} className="flex min-h-11 items-center text-[0.95rem] font-[450] transition-colors duration-200 hover:text-sun md:text-[1.05rem]">Opportunities</a>
     </div>
   )
 }
