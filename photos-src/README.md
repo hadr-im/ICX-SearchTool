@@ -16,3 +16,11 @@ Nothing in this folder is published with the site. `npm run photos` reads it.
 | `K6-kantaoui-marina.jpg` | Tony Hisgett | CC BY 2.0 | Port El Kantaoui Marina, Sousse 2 (348984841).jpg |
 
 To use one, add it to `src/photos.js` with its photographer and licence, then run `npm run photos`.
+
+## `waiting/`: sent by Selim, not in git
+
+`taxis.jpg`, `street.jpg`, `steps.jpg`, `corniche.jpg`, `party.jpg`, `avenue.jpg` (signed Hallouli), `saloon.jpg` (signed High Level). The photographers are unknown. Do not publish before they agree; then add their names in `src/photos.js` and remove the files from `.gitignore`.
+
+## `logos/`: the official logos of the AIESEC programmes
+
+Sent by Selim. `node scripts/programmes.mjs` cuts them into mark and name for the site, without changing shape or colour.

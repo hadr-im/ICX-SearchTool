@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { PROGRAMMES, STEPS, SITE } from '../content.js'
 import { gsap, reduced } from '../lib.js'
 import Photo from '../Photo.jsx'
-import Ticket from './Ticket.jsx'
+import Footer from './Footer.jsx'
 import { Bar } from './Header.jsx'
 export default function ProgrammePage({ id, nav }) {
   const p = PROGRAMMES[id], root = useRef(), others = Object.entries(PROGRAMMES).filter(([k]) => k !== id)
@@ -19,6 +19,6 @@ export default function ProgrammePage({ id, nav }) {
           <div><h2 className="text-[clamp(2.1rem,4vw,3.5rem)]">What you’ll do</h2><ul className="mt-6 divide-y divide-white/25 text-[1.15rem]">{p.does.map((d) => <li key={d} className="py-4">{d}</li>)}</ul><p className="mt-7 text-[1.3rem] font-[480] leading-snug text-sun">{p.day}</p></div></section>
         <section className="steps bg-[#0c2742] py-20 text-white md:py-28"><div className="mx-auto max-w-[78rem] px-5 md:px-10"><h2 className="text-[clamp(2.3rem,5vw,4.4rem)]">From here to Sousse</h2><div className="path mt-12 hidden h-px origin-left bg-sun md:block" /><ol className="mt-8 grid gap-8 md:grid-cols-4 md:gap-8">{STEPS.map(([a, b], i) => <li key={a}><h3 className="text-[1.25rem] !leading-snug ">{i + 1}. {a}</h3><p className="mt-2">{b}</p></li>)}</ol></div></section>
         <section className="grid md:grid-cols-2" aria-label="Other ways to come">{others.map(([k, o]) => <a key={k} href={`#${k}`} className="group relative block h-[52svh] overflow-hidden text-white"><Photo name={o.photo} sizes="(min-width: 768px) 50vw, 100vw" className="absolute inset-0 size-full" /><span className="absolute inset-0 bg-gradient-to-t from-ink/90 to-transparent" /><span className="absolute inset-x-5 bottom-7 md:inset-x-10"><span className="block text-[clamp(2rem,3.6vw,3.3rem)] font-display font-[600] leading-none underline-offset-8 group-hover:underline">{o.name}</span><span className="mt-2 block">{o.stay}</span></span></a>)}</section>
-      </main><Ticket preset={id} />
+      </main><Footer />
     </div>)
 }

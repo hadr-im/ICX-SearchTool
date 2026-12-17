@@ -24,7 +24,7 @@ export function settle(m, roll, clear) {
   m.gusts = spots(Math.round(span / (v * 0.09)), (y) => { const x = mix(0.1, 1.15, roll()) * W, s = mix(0.8, 1.3, roll()) * u; return clear(x - 110 * s, y, 130 * s) && { x, y, s, t: roll() * 10, flip: roll() < 0.5 ? -1 : 1 } })
   m.shades = Array.from({ length: Math.ceil(span / (D * 0.62)) }, (_, i) => ({ x: roll() * 2 * W, y: m.start + (i + roll() * 0.6) * D * 0.62, s: mix(1.7, 2.7, roll()) * u }))
   // gulls cross above and below the text, not behind it
-  m.flocks = nodes.flatMap((o, i) => [[o.y + (tall ? m.R + v * 0.42 : v * 0.39), i * 5.3], [o.y - D * 0.5, i * 7.1 + 9]]).map(([y, t]) => ({ y, t, birds: Array.from({ length: 3 + Math.floor(roll() * 3) }, (_, n) => ({ x: n * mix(26, 46, roll()) * u, y: (n % 2 ? 1 : -1) * n * mix(9, 17, roll()) * u, t: roll() * TAU, s: mix(0.8, 1.15, roll()) * u })) }))
+  m.flocks = nodes.flatMap((o, i) => [[o.y + (tall ? (v > 700 ? m.R + v * 0.43 : D * 0.6) : v * 0.39), i * 5.3], [o.y - D * (tall ? 0.4 : 0.5), i * 7.1 + 9]]).map(([y, t]) => ({ y, t, birds: Array.from({ length: 3 + Math.floor(roll() * 3) }, (_, n) => ({ x: n * mix(26, 46, roll()) * u, y: (n % 2 ? 1 : -1) * n * mix(9, 17, roll()) * u, t: roll() * TAU, s: mix(0.8, 1.15, roll()) * u })) }))
 }
 
 // Where a boat is now. It sails slowly around its place.
@@ -188,6 +188,7 @@ export function lights(m, g, now, y0, y1, night) {
     g.fillStyle = `rgba(255,214,120,${alpha})`
     g.beginPath()
     for (const l of on) {
+      if (k === 9 && l.lamp) continue // the lamps have a softer light of their own
       const pop = clamp((night - l.from) * 8), r = l.r * pop * (k > 1 ? k * (1 + 0.12 * Math.sin(now * 2.3 + l.t * 4)) : 1)
       g.moveTo(l.x + r, l.y)
       g.arc(l.x, l.y, r, 0, TAU)

@@ -5,6 +5,18 @@ gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: t
 export { gsap, ScrollTrigger }
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const scroll = { lenis: null, guard: null }
+// Browsers drop a tab in the background to save memory, and load the page again when the visitor returns. Then it goes on
+// where they were, without the intro. back.to is that place, or null on a fresh visit: App goes there once and clears it.
+// spot: the place on the trail and the photo of the hero, kept by StageSection. On a phone scrollY alone is not exact, as the address bar comes and goes.
+const KEY = 'icx-place', RETURN = 8000
+const old = (() => { try { return JSON.parse(sessionStorage.getItem(KEY)) } catch { return null } })()
+export const spot = { p: 0, place: 0 }
+export const back = { to: old && old.hash === location.hash && (old.y > 4 || old.away || document.wasDiscarded || Date.now() - old.seen < RETURN) ? old : null }
+let away = false, seen = 0, leaving = false
+const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ hash: location.hash, y: scrollY, ...spot, away, seen })) } catch { /* private window: nothing to remember */ } }
+addEventListener('pagehide', () => { leaving = true; keep() })
+addEventListener('pageshow', () => { leaving = false })
+document.addEventListener('visibilitychange', () => { if (leaving) return; away = document.hidden; if (!away) seen = Date.now(); keep() })
 // Smooth scrolling. Inside the trail, `guard` limits how far one flick can jump ahead, so no transition is ever skipped.
 export function startScroll() {
   if (reduced()) return () => {}

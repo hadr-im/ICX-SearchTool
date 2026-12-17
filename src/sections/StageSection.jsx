@@ -1,24 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { ScrollTrigger, reduced, scroll, toY } from '../lib.js'
+import { ScrollTrigger, back, reduced, scroll, spot, toY } from '../lib.js'
 import { Stage, SEGS, STOPS, INTRO, WAIT, OPEN, TEXT } from '../stage/Stage.js'
-import { drift } from '../stage/trail.js'
-import { HERO, BENEFITS } from '../content.js'
+import { drift, told, where } from '../stage/trail.js'
+import { HERO, BENEFITS, COMMITTEE } from '../content.js'
 import { HeroText, Places } from './Hero.jsx'
-import TrailText from './TrailText.jsx'
+import TrailText, { HomeText } from './TrailText.jsx'
 
 const CAP = 1.6 // screens per second, the top speed of the film
-const AHEAD = 0.3 // how far ahead one scroll gesture can jump, in screens
+const AHEAD = 0.3, CALM = 0.2 // how far ahead one scroll gesture can jump, in screens. CALM: while a ring fills, so it is always seen
+const STEP = 0.03 // a scroll this small is enough to go on to the next stop
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const seg = (t, a, b) => clamp((t - a) / (b - a))
 const out = (t) => 1 - Math.pow(1 - t, 3)
 const find = (k, i) => SEGS.find((s) => s.k === k && s.i === i)
-const RISE = find('rise', 0), LAST = SEGS[SEGS.length - 1], ALL = [0, ...STOPS, SEGS.total]
+const holds = (p) => SEGS.find((s) => s.k === 'hold' && p >= s.a && p <= s.b)
+const RISE = find('rise', 0), HOME = SEGS.find((s) => s.k === 'home'), ALL = [0, ...STOPS, SEGS.total]
 let played = false
 
 export default function StageSection({ onReady }) {
   const root = useRef(), cv = useRef(), heroUi = useRef(), st = useRef()
-  const [cur, setCur] = useState(0)
-  const [intro, setIntro] = useState(() => !played && !reduced() && !location.hash)
+  const [to] = useState(() => back.to) // the place of a visitor who returns to this tab
+  const [cur, setCur] = useState(to?.place || 0)
+  const [intro, setIntro] = useState(() => !played && !reduced() && !location.hash && !to)
   const [bare, setBare] = useState(intro)
   const start = useRef(0), touched = useRef(0), fast = useRef(false)
 
@@ -30,7 +33,7 @@ export default function StageSection({ onReady }) {
 
   useEffect(() => {
     const still = reduced(), el = root.current, s = (st.current = new Stage(cv.current, intro))
-    let raf, idle, last = 0, p = 0, seen = true, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
+    let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
     const touch = matchMedia('(pointer: coarse)').matches
     s.still = still
     played = true
@@ -59,22 +62,31 @@ export default function StageSection({ onReady }) {
     const target = () => clamp((scrollY - el.offsetTop) / len()) * SEGS.total
     const y = (v) => el.offsetTop + (v / SEGS.total) * len()
     const inside = () => scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
-    scroll.guard = () => (inside() ? innerHeight * AHEAD : 0)
+    scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'swap'].includes(where(target()).k) ? CALM : AHEAD) : 0)
 
-    // Never leave someone between two stops: finish the move they started
+    // One scroll, one stop. A gesture that starts at a stop always goes on to the next one, however small it is,
+    // and nobody is ever left between two stops: the move they started is finished, until the ring is full.
+    const next = (a, b) => (dir > 0 ? ALL.find((x) => x > b) : ALL.filter((x) => x < a).pop())
     const settle = () => {
-      if ((import.meta.env.DEV && window.__hold) || !scroll.lenis || mode === 'intro' || !inside()) return
-      const t = target(), S = SEGS.find((x) => t <= x.b)
-      if (!S || S.k === 'hold' || t < 0.01) return
-      const to = dir > 0 ? ALL.find((x) => x > t) : ALL.filter((x) => x < t).pop()
-      toY(y(to), { duration: Math.max(0.45, Math.abs(to - t) * 1.05), easing: (x) => 1 - Math.pow(1 - x, 2.2), force: false })
+      const l = scroll.lenis
+      if ((import.meta.env.DEV && window.__hold) || !l || mode === 'intro' || held || !inside()) return
+      const t = target(), goal = clamp((l.targetScroll - el.offsetTop) / len()) * SEGS.total, at = holds(goal)
+      if (Math.abs(goal - t) > 0.004) dir = goal > t ? 1 : -1
+      if (goal < 0.01 || goal >= SEGS.total || (at && (at !== from?.at || Math.abs(goal - from.t) < STEP))) return
+      const to = at ? next(at.a, at.b) : next(goal, goal)
+      if (to !== undefined) toY(y(to), { duration: Math.max(0.5, Math.abs(to - t) * 1.2), easing: (x) => 1 - Math.pow(1 - x, 2), force: false })
     }
+    // from: the stop where the gesture started, if everything was calm there
+    const begin = () => { const t = target(); from = Math.abs(t - p) < 0.02 && Math.abs(scroll.lenis?.velocity || 0) < 2 ? { t, at: holds(t) } : null }
+    const wait = (ms) => { clearTimeout(idle); idle = setTimeout(settle, ms) }
+    const wheel = () => { const now = performance.now(); if (now - heard > 150) begin(); heard = now; wait(110) }
+    const down = () => { held = true; begin() }
+    const up = (e) => { if (e.touches.length) return; held = false; wait(40) }
     const onScroll = () => {
       const t = target()
       if (Math.abs(t - onScroll.t) > 0.002) dir = t > onScroll.t ? 1 : -1
       onScroll.t = t
-      clearTimeout(idle)
-      idle = setTimeout(settle, 110)
+      if (scroll.lenis?.isScrolling === 'native') { from = null; wait(160) } // the scrollbar, or the keys of the browser
     }
     onScroll.t = 0
 
@@ -89,20 +101,32 @@ export default function StageSection({ onReady }) {
       if (to !== undefined) toY(y(to), { duration: Math.min(2, 0.4 + Math.abs(to - t) * 0.8) })
     }
 
+    if (to) {
+      s.hero.cur = to.place
+      p = to.p
+      toY(p < SEGS.total ? y(p) : to.y, { immediate: true })
+      // the photos of that place first, then everything appears at once
+      const { i, k } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : k === 'home' || k === 'tell' ? [COMMITTEE.photo] : BENEFITS[i].shots.map((x) => x[0])
+      el.style.opacity = 0
+      Promise.race([Promise.all(need.map((n) => s.load(n))), new Promise((r) => setTimeout(r, 2500))]).then(() => { el.style.opacity = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }) })
+    }
+
     // ---------- text ----------
     const parts = BENEFITS.map((b, i) => {
-      const a = el.querySelector(`#b-${b.id}`), swap = find('swap', i)
-      return { a, i, swap, come: find(i ? 'leg' : 'rise', i), end: SEGS[SEGS.indexOf(swap) + 1].b, lines: a.querySelectorAll('.mask > span'), one: a.querySelector('.beat-a'), two: a.querySelector('.beat-b') }
+      const a = el.querySelector(`#b-${b.id}`), one = (q) => a.querySelector(q), all = (q) => a.querySelectorAll(q), come = find(i ? 'leg' : 'rise', i)
+      return { a, i, from: come.b, end: SEGS.findLast((s) => s.k === 'hold' && s.i === i).b, lines: all('.mask > span'), one: one('.beat-a'), two: one('.beat-b'), first: all('.beat-a .word'), second: all('.beat-b .word') }
     })
     // beside the photo, or below it on a phone, always clear of the road
+    const us = el.querySelector('#committee'), sink = el.querySelector('.sink'), ours = { veil: us.querySelector('.veil'), say: us.querySelector('.say'), logo: us.querySelector('.sign'), lines: us.querySelectorAll('.mask > span'), words: us.querySelectorAll('.word') }
     const place = () => {
       const m = s.map
+      s.top = ours.say.offsetTop
       for (const { a, i } of parts) {
         const o = m.nodes[i + 1], edge = o.side * (m.R + m.wide / 2) + o.x, c = a.style, wet = i % 2 === 0
-        // at every other stop the words stand on the sea, past the shallow water
-        const top = m.tall ? m.R : -m.v * 0.25, sea = wet && Math.max(...Array.from({ length: 12 }, (_, k) => m.coast(o.y + top + (m.v * (m.tall ? 0.26 : 0.5) * k) / 11))) + (m.tall ? 40 : 62) * m.u
+        // at every other stop the words stand on the sea, past the shallow water. The first ones a bit further, away from the port
+        const top = m.tall ? m.R : -m.v * 0.25, sea = wet && Math.max(...Array.from({ length: 12 }, (_, k) => m.coast(o.y + top + (m.v * (m.tall ? 0.31 : 0.5) * k) / 11))) + (m.tall ? 40 : 62) * m.u
         if (m.tall) Object.assign(c, { top: `${m.mid + m.R + m.wide / 2 + 14}px`, left: `${wet ? sea : 20}px`, right: `${o.side > 0 ? m.W - o.x - m.R + m.wide / 2 + 16 : 14}px`, translate: 'none' })
-        else Object.assign(c, { top: `${m.mid}px`, left: `${wet ? sea : m.W * 0.05}px`, right: `${o.side > 0 ? 24 : m.W - edge + m.W * 0.03}px`, translate: '0 -50%' })
+        else Object.assign(c, { top: `${m.mid}px`, left: `${wet ? sea + (i ? 0 : Math.max(0, Math.min(m.W * 0.035, m.W - 456 - sea))) : m.W * 0.05}px`, right: `${o.side > 0 ? 24 : m.W - edge + m.W * 0.03}px`, translate: '0 -50%' })
       }
     }
     place()
@@ -113,16 +137,51 @@ export default function StageSection({ onReady }) {
       heroUi.current.style.visibility = gone >= 1 ? 'hidden' : 'visible'
       heroUi.current.style.transform = `translate3d(0,${still ? 0 : gone * -36}px,0)`
       for (const q of parts) {
-        const on = p > q.come.b - 0.42 && p < q.end + 0.42
+        const on = p > q.from - 0.2 && p < q.end + 0.42
         if (q.on !== on) { q.on = on; q.a.style.visibility = on ? 'visible' : 'hidden' }
         if (!on) continue
-        const b = q.come.b, left = seg(p, q.end + 0.08, q.end + (q.i === BENEFITS.length - 1 ? 0.22 : 0.36))
+        const t = told(p, q.i), left = seg(p, q.end + 0.05, q.end + 0.28)
         set(q.a, 1 - left, still ? 0 : drift(s, p, q.i)) // the words travel with the map
-        q.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(p, b - 0.4 + k * 0.07, b - 0.08 + k * 0.07))) * 115}%,0)` })
-        const one = out(seg(p, b - 0.24, b + 0.04)), bye = seg(p, q.swap.a + 0.02, q.swap.a + 0.18), two = out(seg(p, q.swap.a + 0.18, q.swap.b))
-        set(q.one, one * (1 - bye), still ? 0 : (1 - one) * 22 - bye * 18)
-        set(q.two, two, still ? 0 : (1 - two) * 22)
+        q.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(t, 0.02 + k * 0.1, 0.38 + k * 0.1))) * 115}%,0)` })
+        say(q.first, seg(t, 0.28, 0.96))
+        if (!q.two) continue
+        const bye = seg(t, 1, 1.22)
+        set(q.one, 1 - bye, still ? 0 : bye * -18)
+        say(q.second, seg(t, 1.2, 1.96))
       }
+      // the committee: the words come when the camera is almost down
+      const here = p > HOME.a + 0.5
+      if (ours.on !== here) { ours.on = here; us.style.visibility = here ? 'visible' : 'hidden' }
+      if (!here) { sink.style.opacity = 0; return }
+      const t = seg(p, HOME.b - 0.2, SEGS.total)
+      ours.veil.style.opacity = sink.style.opacity = seg(p, HOME.b - 0.34, HOME.b)
+      const come = out(seg(t, 0, 0.45))
+      ours.logo.style.opacity = come
+      ours.logo.style.transform = still ? 'none' : `scale(${0.82 + 0.18 * come})`
+      ours.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(t, k * 0.1, 0.4 + k * 0.1))) * 115}%,0)` })
+      say(ours.words, seg(t, 0.22, 1))
+    }
+    // one word after the other, as far as the ring is
+    const say = (list, t) => {
+      const n = list.length, wide = 5
+      list.forEach((w, k) => {
+        const e = out(clamp((t * (n + wide) - k) / wide))
+        if (w.e === e) return
+        w.e = e
+        w.style.opacity = e
+        w.style.transform = e < 1 && !still ? `translate3d(0,${(1 - e) * 14}px,0)` : 'none'
+      })
+    }
+
+    // After the committee the photo melts into the colour of the next section: the ink rises over it and it stays behind a little.
+    // At its lower edge it is always exactly that colour, so there is no line between the two.
+    let gone = -1
+    const leave = () => {
+      const h = cv.current.clientHeight, over = Math.max(0, Math.min(h, scrollY - el.offsetTop - el.offsetHeight + h))
+      if (over === gone) return
+      gone = over
+      sink.style.transform = `scaleY(${0.42 + 1.5 * Math.min(1, over / h / 0.85)})`
+      cv.current.style.transform = over && !still ? `translate3d(0,${over * 0.24}px,0)` : 'none'
     }
 
     // ---------- frame ----------
@@ -144,7 +203,9 @@ export default function StageSection({ onReady }) {
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       if (last && seen && !document.hidden) s.pace(dt * 1000)
       last = now
-      if (!seen || document.hidden) { last = 0; return }
+      if (!seen || document.hidden) { off ||= !seen; last = 0; return }
+      if (off) { off = false; p = target(); shown = lastP = -1 } // back from another section: straight to this place, without running through the film
+      leave()
       const t = mode === 'intro' ? film(now, dt) : null, want = target()
       if (still) p = ALL.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a))
       else {
@@ -156,12 +217,14 @@ export default function StageSection({ onReady }) {
       if (mode !== 'intro' && !still && p < 0.05 && now - Math.max(auto, touched.current) > 5.2) { auto = now; if (s.go(s.place + 1, now)) setCur(s.place) }
       // at a stop the wind, the sea and the boats go on. On a phone 30 times a second, which is enough for them and spares the battery.
       const moving = p !== lastP || Math.abs(s.tx - s.mx) + Math.abs(s.ty - s.my) > 0.004
-      const alive = !still && p < LAST.b && now - drawn > (touch ? 0.03 : 0)
+      const alive = !still && now - drawn > (touch ? 0.03 : 0)
       if (mode === 'intro' || p < RISE.b || moving || s.dirty || alive) { s.dirty = false; drawn = now; s.render(now, t, p); lastP = p }
       if (p !== shown) { words(p); shown = p }
+      spot.p = p
+      spot.place = s.place
     }
 
-    const io = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (x) => { seen = x.isActive } })
+    const io = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (x) => { seen = x.isActive }, onRefresh: (x) => { seen = x.isActive } })
     let lw = innerWidth, lh = innerHeight
     const size = () => {
       // the address bar of a phone comes and goes: not a new size
@@ -174,11 +237,15 @@ export default function StageSection({ onReady }) {
       shown = -1
     }
     const gaze = (e) => { if (!still && e.pointerType === 'mouse') { s.tx = (e.clientX / innerWidth - 0.5) * 2; s.ty = (e.clientY / innerHeight - 0.5) * 2 } }
-    addEventListener('scroll', onScroll, { passive: true })
+    // a phone may take the graphics card away from a tab in the background
+    const awake = () => { if (!document.hidden) s.mend() }
+    document.addEventListener('visibilitychange', awake)
+    const hears = [['scroll', onScroll], ['wheel', wheel], ['touchstart', down], ['touchend', up], ['touchcancel', up]]
+    hears.forEach(([n, f]) => addEventListener(n, f, { passive: true }))
     addEventListener('keydown', key)
     addEventListener('resize', size)
     addEventListener('pointermove', gaze)
-    document.fonts?.ready.then(() => { name(); s.dirty = true })
+    document.fonts?.ready.then(() => { name(); place(); s.dirty = true })
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
@@ -186,14 +253,15 @@ export default function StageSection({ onReady }) {
       s.lens?.dispose()
       io.kill()
       scroll.guard = null
-      removeEventListener('scroll', onScroll)
+      hears.forEach(([n, f]) => removeEventListener(n, f))
+      document.removeEventListener('visibilitychange', awake)
       removeEventListener('keydown', key)
       removeEventListener('resize', size)
       removeEventListener('pointermove', gaze)
     }
   }, [])
 
-  // Scrolling waits for the end of the intro. The scrollbar stays, so the page never changes width.
+  // Scrolling waits for the end of the intro.
   useEffect(() => {
     const l = scroll.lenis
     if (!intro) { l?.start(); onReady?.(); return }
@@ -219,12 +287,14 @@ export default function StageSection({ onReady }) {
     <section ref={root} id="top" className="relative bg-ink" style={{ height: `${Math.round((SEGS.total + 1) * 100)}svh` }} aria-label="Welcome to Sousse">
       <div className="sticky top-0 h-lvh overflow-hidden">
         <canvas ref={cv} aria-hidden="true" className="absolute inset-0 size-full" />
+        <div aria-hidden="true" className="sink pointer-events-none absolute inset-0 opacity-0" />
         <div className="absolute inset-x-0 top-0 h-svh text-white">
           <div ref={heroUi} {...swipe} className={`absolute inset-0 touch-pan-y select-none transition-[opacity] duration-700 ${bare ? 'pointer-events-none [&>*]:opacity-[0.001]' : '[&>*]:opacity-100'} [&>*]:transition-opacity [&>*]:duration-700 [&>*]:will-change-[opacity]`}>
             <HeroText place={HERO[cur]} cur={cur} />
             <Places cur={cur} pick={pick} />
           </div>
           <TrailText />
+          <HomeText />
         </div>
       </div>
     </section>

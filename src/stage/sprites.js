@@ -1,18 +1,11 @@
 // The small pictures on the map: flat shapes seen from above, each drawn once and then reused.
-export const TAU = Math.PI * 2
+// The places with a character of their own (souk, port, farm, hotel…) are in places.js.
+import { BLUE, CREAM, INK, LEAF, LEAF2, RED, SKY, SUN, TAU, dice, dot } from './palette.js'
+import { places, ROOM } from './places.js'
+export { CREAM, INK, SKY, SUN, TAU, dice } from './palette.js'
+
 const mix = (a, b, t) => a + (b - a) * t
-export const CREAM = '#fbf3e2', BLUE = '#0a5cb8', SKY = '#58b4d9', SUN = '#f6c65b', INK = '#07182b' // the tiles of the intro
-const RED = '#d8303a', LEAF = '#2f8a5d', LEAF2 = '#4cae78'
 
-// The same numbers every time, so the map never changes
-export const dice = (seed) => () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-
-const dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill() }
 const puffs = (g, color) => {
   g.fillStyle = color
   g.beginPath()
@@ -31,6 +24,9 @@ const leaves = (g, r, w, c, turn) => {
 }
 const grove = (g, tree) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.save(); g.translate((i - 1.5) * 34, (j - 1) * 34); tree(g); g.restore() } }
 
+// the darker tone of the ground in every area
+const GROUND = ['#e3b765', '#e3b765', '#dd9f2f', '#e9c47c', '#8f3d1c', '#d18420', '#b17f43', '#e3b765']
+
 const art = {
   // the wind moves palms, trees and parasols, so their shadows, leaves and tops are separate pictures
   palmshade(g) { leaves(g, 27, 8, INK, 0) },
@@ -40,12 +36,18 @@ const art = {
   tree(g) { dot(g, 0, 0, 12, '#5f8f55'); dot(g, -3, -3, 6.5, '#7fae6d') },
   groveshade(g) { grove(g, art.treeshade) },
   grove(g) { grove(g, art.tree) },
-  field(g) {
+  // a field: corn, vegetables, or ploughed earth
+  field(g, look) {
+    const [ground, rows, width, step] = [['#e9b23e', '#8fae4e', 7, 15], ['#a86f3c', '#6aa04f', 0, 13], ['#b9793f', '#9a6030', 3, 8]][look - 1]
     g.beginPath(); g.roundRect(-70, -48, 140, 96, 8); g.clip()
-    g.fillStyle = '#e9b23e'; g.fillRect(-70, -48, 140, 96)
-    g.strokeStyle = '#8fae4e'; g.lineWidth = 7
-    for (let y = -42; y < 50; y += 15) { g.beginPath(); g.moveTo(-70, y); g.lineTo(70, y); g.stroke() }
+    g.fillStyle = ground; g.fillRect(-70, -48, 140, 96)
+    g.strokeStyle = rows; g.lineWidth = width
+    for (let y = -42; y < 50; y += step) {
+      if (look === 2) for (let x = -62; x < 66; x += 11) { dot(g, x, y, 4.4, rows); dot(g, x - 1, y - 1, 2.2, '#a9cf7d') }
+      else { g.beginPath(); g.moveTo(-70, y); g.lineTo(70, y); g.stroke() }
+    }
   },
+  ...places,
   towel(g, [a]) {
     dot(g, 6, 8, 18, 'rgba(60,40,10,.2)')
     g.save(); g.translate(30, 4); g.rotate(0.25)
@@ -132,6 +134,7 @@ const art = {
     g.fillStyle = INK; g.fillRect(-62, 0, 124, 26)
     for (let i = 0; i < 6; i++) dot(g, -50 + i * 20, 8, 4, [RED, SUN, SKY][i % 3])
   },
+  patch(g, look) { g.globalAlpha = 0.24; puffs(g, GROUND[look - 1]) },
   cloud(g) { puffs(g, '#fff') },
   shade(g) { puffs(g, INK) },
 }
@@ -139,20 +142,41 @@ const art = {
 // How much room each one needs (half of its width), and its variants
 const PARASOLS = [[RED, CREAM], [SUN, CREAM], [BLUE, CREAM], [SKY, '#fff']]
 const KIND = {
-  palm: [36], palmshade: [36], crown: [36], tree: [18], treeshade: [18], grove: [78], groveshade: [78], field: [82], mosque: [100], fort: [112], theatre: [108], cloud: [112], shade: [112], rock: [36, 1, 2, 3], houses: [146, 1, 2, 3, 4],
+  palm: [36], palmshade: [36], crown: [36], tree: [18], treeshade: [18], grove: [78], groveshade: [78], field: [82, 1, 2, 3], mosque: [100], fort: [112], theatre: [108], patch: [112, 1, 2, 3, 4, 5, 6, 7, 8], cloud: [112], shade: [112], rock: [36, 1, 2, 3], houses: [146, 1, 2, 3, 4],
   umbrella: [46, ...PARASOLS], towel: [46, ...PARASOLS],
+  ...ROOM,
   boat: [52, ['#fffdf7', '#d79b5c'], [RED, CREAM], ['#fffdf7', SKY], [SUN, '#8c5a2c']],
 }
 export const room = (kind) => KIND[kind][0]
 export const looks = (kind) => KIND[kind].length - 1 // 0: it has only one look
 export function picture(kind, look, scale) {
-  const r = KIND[kind][0] + 6, image = document.createElement('canvas')
-  image.width = image.height = Math.ceil(r * 2 * scale)
-  const g = image.getContext('2d')
+  const r = KIND[kind][0] + 6, size = Math.ceil(r * 2 * scale), cv = sheet(size), g = cv.getContext('2d')
   g.scale(scale, scale)
   g.translate(r, r)
   art[kind](g, KIND[kind][look])
-  return { image, r }
+  return { image: cv.transferToImageBitmap?.() ?? cv, r } // a bitmap is drawn faster than a canvas
+}
+const sheet = (size) => { if (self.OffscreenCanvas) return new OffscreenCanvas(size, size); const cv = document.createElement('canvas'); cv.width = cv.height = size; return cv }
+
+// Grass and pebbles, or ripples in the sand, as a pattern that repeats
+export function texture(g, zone, scale, u) {
+  const S = 620, size = Math.round(S * scale), cv = sheet(size), c = cv.getContext('2d'), roll = dice(zone * 7 + 2)
+  c.scale(size / S, size / S)
+  c.strokeStyle = GROUND[zone]
+  c.globalAlpha = 0.8
+  c.lineWidth = 2
+  c.lineCap = 'round'
+  c.beginPath()
+  for (let i = 0; i < 78; i++) {
+    const x = mix(16, S - 16, roll()), y = mix(12, S - 12, roll()), s = mix(0.8, 1.3, roll())
+    if (zone === 3 || zone === 5) { c.moveTo(x - 13 * s, y); c.quadraticCurveTo(x - 6 * s, y - 5 * s, x, y); c.quadraticCurveTo(x + 6 * s, y + 5 * s, x + 13 * s, y) }
+    else if (i % 3) for (const d of [-4, 0, 4]) { c.moveTo(x + d * 0.4 * s, y); c.lineTo(x + d * s, y - (d ? 6 : 8) * s) }
+    else for (const [d, e] of [[0, 0], [5, 3], [-4, 4]]) { c.moveTo(x + d * s, y + e * s); c.lineTo(x + (d + 0.6) * s, y + e * s) }
+  }
+  c.stroke()
+  const p = g.createPattern(cv, 'repeat')
+  p.setTransform(new DOMMatrix().scale((S * u) / size))
+  return p
 }
 
 export function train(g, length = 4) {

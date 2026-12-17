@@ -1,13 +1,15 @@
 // Every word and fact on the site.
+import { allowed } from './photos.js'
 // f: the point of the photo that sits in the centre of the lens. z: zoom. tall: the same for phones, when it needs to differ.
 // sky: how far the photo may slide down when there is only plain sky at its top (the sky is continued).
 export const SITE = 'ICX Searchtool', BRAND = ['Hadrumet', 'Search Tool'] // in the browser tab, and in the navbar
 export const HERO = [
   { photo: 'mosque', f: [0.45, 0.5], z: 1.02, name: 'The Great Mosque', ar: 'الجامع الكبير', line: 'Built in the 9th century, between stone walls and tall palms.' },
   { photo: 'medina', f: [0.42, 0.55], z: 1.02, name: 'The medina', ar: 'المدينة العتيقة', line: 'The walled old town, a UNESCO World Heritage site next to the port.' },
-  { photo: 'souk', f: [0.5, 0.49], z: 1, tall: { f: [0.42, 0.62], z: 1 }, name: 'The souk', ar: 'السوق', line: 'Narrow lanes and small shops in the heart of the medina.' },
+  { photo: 'market', f: [0.5, 0.55], z: 1, name: 'The souk', ar: 'السوق', line: 'Stalls of fresh fruit and vegetables in the heart of the medina.' },
   { photo: 'fort', f: [0.5, 0.5], z: 1.02, name: 'The Ribat', ar: 'الرباط', line: 'A fortress about 1,200 years old. Climb the tower for the view.' },
   { photo: 'shore', f: [0.5, 0.45], z: 1, name: 'The seafront', ar: 'الواجهة البحرية', line: 'Waves and golden rocks, a short walk from the old town.' },
+  { photo: 'port', f: [0.5, 0.42], z: 1, name: 'The port', ar: 'الميناء', line: 'Fishing boats and nets in the last light of the day.' },
   { photo: 'hergla', f: [0.49, 0.5], z: 1.04, name: 'Hergla', ar: 'هرقلة', line: 'A fishing village north of Sousse. Come early and watch the sun rise over the sea.' },
   { photo: 'takrouna', f: [0.7, 0.42], z: 1.04, tall: { f: [0.6, 0.45], z: 1.04 }, name: 'Takrouna', ar: 'تكرونة', line: 'An Amazigh village on top of a rock. Stay for the sunset.' },
   { photo: 'quay', f: [0.45, 0.5], z: 1.02, name: 'Port El Kantaoui', ar: 'مرسى القنطاوي', line: 'White houses and boats around a marina, just north of the city.' },
@@ -15,18 +17,29 @@ export const HERO = [
   { photo: 'dusk', f: [0.45, 0.6], z: 1, name: 'Evening in Kantaoui', ar: 'المساء في القنطاوي', line: 'Café terraces and small shops under the palm trees.' },
   { photo: 'fountain', f: [0.52, 0.55], z: 1, name: 'Kantaoui fountain', ar: 'نافورة القنطاوي', line: 'Jets of water lit in every colour after dark.' },
 ]
-// The stops on the trail. shots: the two photos of a stop, [photo, focus x, focus y, zoom]. ink: dark text, for a light part of the map.
+// The stops on the trail. shots: one photo for a stop, or two when the second shows another place, each [photo, focus x, focus y, zoom].
+// a: the text with the first photo, b: with the second. ink: dark text, for a light part of the map.
 export const BENEFITS = [
-  { id: 'centre', title: ['In the middle', 'of it all'], shots: [['roofs', 0.4, 0.7, 1.15], ['aerial', 0.5, 0.45, 1.3]], a: 'Sousse sits halfway down the coast. North, south or inland, most of Tunisia is a day trip away.', b: 'Pick a direction and go.', list: [['Monastir', '30 min'], ['El Jem', '1 h'], ['Kairouan', '1 h'], ['Tunis', '2 h']] },
-  { id: 'transport', ink: true, title: ['Cheap rides,', 'everywhere'], shots: [['train', 0.5, 0.5, 1.1], ['train', 0.63, 0.53, 2.3]], a: 'The Sahel Metro runs along the coast. Shared minibuses called louages go everywhere else.', b: 'Sousse to Monastir by metro costs about 2 dinars. That’s around €0.60.' },
-  { id: 'beaches', title: ['Swim before', 'breakfast'], shots: [['beach', 0.28, 0.35, 1.1], ['coast', 0.5, 0.8, 1.1]], a: 'The sand starts where the city ends, with kilometres of beach and palm trees behind it.', b: 'In summer the sea gets up to 26 °C. You won’t want to get out.' },
-  { id: 'stones', title: ['Palm trees', 'and old stones'], shots: [['ribat', 0.28, 0.15, 1.1], ['takrouna', 0.7, 0.45, 1.05]], a: 'A UNESCO medina and a fortress by the sea, a few streets from the beach. Few cities give you both.', b: 'About an hour away, Takrouna sits on top of its rock above the olive groves.' },
-  { id: 'sun', title: ['Sunny, most', 'of the year'], shots: [['marina', 0.3, 0.6, 1.1], ['flowers', 0.6, 0.55, 1.05]], a: 'Sousse gets about 3,200 hours of sunshine a year.', b: 'That’s nearly nine hours a day on average. Pack light.' },
-  { id: 'night', title: ['The night', 'starts late'], shots: [['gate', 0.5, 0.5, 1.15], ['concert', 0.5, 0.45, 1.15]], a: 'Beach clubs, café terraces and the marina lit up until late. Sousse is one of the best nights out in Tunisia.', b: 'And there’s live music under the stars at the open air theatre.' },
+  { id: 'centre', title: ['Close to', 'everything'], shots: [['aerial', 0.5, 0.45, 1.3]], a: 'Sousse is in the middle of Tunisia, so you can visit a new city every weekend.', list: [['Monastir', '30 min'], ['El Jem', '1 h'], ['Kairouan', '1 h'], ['Tunis', '2 h']] },
+  { id: 'transport', ink: true, title: ['Cheap and easy', 'to get around'], shots: [allowed(['taxis', 0.42, 0.5, 1], ['train', 0.5, 0.5, 1.1])], a: 'You can always find a taxi, bus, metro or louage (shared minibus). Monastir by metro costs about 2 dinars (€0.60).' },
+  { id: 'beaches', title: ['Beautiful', 'beaches'], shots: [['beach', 0.28, 0.35, 1.1]], a: 'Soft sand and clear water, right next to the city. In summer the sea gets as warm as 26 °C.' },
+  { id: 'stones', title: ['Beach, nature', 'and history'], shots: [['ribat', 0.28, 0.15, 1.1]], a: 'You get it all in one place: beaches, nature, an old town protected by UNESCO, and a fortress more than 1,000 years old.' },
+  { id: 'sun', title: ['Sunny most', 'of the year'], shots: [['stalls', 0.47, 0.5, 1]], a: 'Sousse gets about 3,200 hours of sunshine a year. That is almost nine hours a day on average.' },
+  { id: 'night', title: ['Great', 'nightlife'], shots: [['evening', 0.5, 0.5, 1], allowed(['saloon', 0.43, 0.5, 1], ['concert', 0.5, 0.45, 1.15])], a: 'Sousse has some of the best nightlife in Tunisia. The city centre stays lit and busy until late.', b: 'Choose between beach clubs, cafés, pubs and live shows in the open air.' },
 ]
+// Who we are, after the trail
+export const COMMITTEE = {
+  photo: 'kasbah', f: [0.8, 0.53], z: 1.2, tall: { f: [0.86, 0.47], z: 1.15 },
+  title: ['AIESEC', 'in Hadrumet'],
+  text: [
+    'We are one of the 11 local committees of AIESEC in Tunisia, founded in Sousse on 14 February 2009. Since then, we have been shaping young leaders and writing history.',
+    'Hadrumet was the name of Sousse in Roman times, when the city played a big part in the history of Tunisia. What people built back then still stands today as ruins.',
+  ],
+}
+// color: of the official logo. w: how wide its name is beside a mark of 676
 export const PROGRAMMES = {
-  'global-volunteer': { name: 'Global Volunteer', photo: 'flowers', f: [0.55, 0.45], verb: 'Volunteer', line: 'Join a local project for a few weeks and leave it better than you found it.', stay: '6 to 8 weeks', hours: '25 to 45 hours a week', who: 'Students and recent graduates who want to do something useful with a summer or winter break.', does: ['Work with a local school, association or community project', 'Join a team of volunteers from several countries', 'Take on a real part of the project, tied to one of the UN Sustainable Development Goals'], day: 'Mornings on your project, afternoons at the beach. You’ll know the medina by heart before the second week.' },
-  'global-talent': { name: 'Global Talent', photo: 'marina', f: [0.3, 0.6], verb: 'Intern', line: 'Take an internship in a Tunisian company and build your career by the sea.', stay: '6 to 78 weeks', hours: '35 to 45 hours a week', who: 'Students and graduates in fields such as IT, engineering, business and marketing.', does: ['Join a company team and work on live projects', 'Get experience abroad that means something on a CV', 'Build a network in Tunisia and beyond it'], day: 'Office hours in the week. At weekends, trains to El Jem, Tunis and the rest of the country.' },
-  'global-teacher': { name: 'Global Teacher', photo: 'door', f: [0.38, 0.55], verb: 'Teach', line: 'Teach in a local school or language centre, and learn as much as your students do.', stay: '9 to 78 weeks', hours: '35 to 45 hours a week', who: 'People with a strong command of the language or subject they want to teach.', does: ['Plan and lead classes with support from the host school', 'Bring your own language and culture into the room', 'Grow as a speaker, a planner and a leader'], day: 'Classes by day, mint tea with other teachers after. Students will greet you in the street.' },
+  'global-volunteer': { name: 'Global Volunteer', color: '#f85a40', w: 790, photo: 'flowers', f: [0.55, 0.45], line: 'Join a local project for a few weeks and leave it better than you found it.', stay: '6 to 8 weeks', hours: '25 to 45 hours a week', who: 'Students and recent graduates who want to do something useful with a summer or winter break.', does: ['Work with a local school, association or community project', 'Join a team of volunteers from several countries', 'Take on a real part of the project, tied to one of the UN Sustainable Development Goals'], day: 'Mornings on your project, afternoons at the beach. You’ll know the medina by heart before the second week.' },
+  'global-talent': { name: 'Global Talent', color: '#0cb9c1', w: 677, photo: 'marina', f: [0.3, 0.6], line: 'Take an internship in a Tunisian company and build your career by the sea.', stay: '6 to 78 weeks', hours: '35 to 45 hours a week', who: 'Students and graduates in fields such as IT, engineering, business and marketing.', does: ['Join a company team and work on live projects', 'Get experience abroad that means something on a CV', 'Build a network in Tunisia and beyond it'], day: 'Office hours in the week. At weekends, trains to El Jem, Tunis and the rest of the country.' },
+  'global-teacher': { name: 'Global Teacher', color: '#f48924', w: 683, photo: 'door', f: [0.38, 0.55], line: 'Teach in a local school or language centre, and learn as much as your students do.', stay: '9 to 78 weeks', hours: '35 to 45 hours a week', who: 'People with a strong command of the language or subject they want to teach.', does: ['Plan and lead classes with support from the host school', 'Bring your own language and culture into the room', 'Grow as a speaker, a planner and a leader'], day: 'Classes by day, mint tea with other teachers after. Students will greet you in the street.' },
 }
 export const STEPS = [['Choose an opportunity', 'Browse open roles on aiesec.org and filter by Tunisia.'], ['Apply and interview', 'You talk to the host and to us, so both sides know what to expect.'], ['Book your flight', 'Monastir airport is 20 km from Sousse. The Sahel Metro links the two.'], ['Land in Sousse', 'Our team helps you settle in and find your feet.']]

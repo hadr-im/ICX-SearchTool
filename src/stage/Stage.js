@@ -1,6 +1,6 @@
 // One canvas for the intro, the hero lens and the trail, so nothing ever cuts.
 import { PHOTOS, src } from '../photos.js'
-import { HERO, BENEFITS } from '../content.js'
+import { HERO, BENEFITS, COMMITTEE } from '../content.js'
 import { Lens } from './lens.js'
 import { intro, INTRO, WAIT, OPEN, TEXT } from './intro.js'
 import { trail, layout, where, SEGS, STOPS } from './trail.js'
@@ -47,26 +47,33 @@ export class Stage {
     await prepare(this.map, this.dpr, () => pause(12))
     for (const k of new Set([...HERO.map((h) => h.photo), ...BENEFITS.flatMap((b) => b.shots.map((x) => x[0]))])) { await this.load(k); await pause() }
     for (const h of HERO) { await this.load(h.photo, true); await pause() }
+    await this.load(COMMITTEE.photo)
     for (const x of BENEFITS[0].shots) { await this.load(x[0], true); await pause() }
   }
 
   load(k, big) {
     const set = big ? this.hi : this.low
-    if (set[k]) return
+    if (set[k]) return set[k].done
     const im = (set[k] = new Image()), full = Math.max(this.W, this.H * PHOTOS[k].r) * this.dpr
     im.decoding = 'async'
-    // the hero and the last photo fill the screen, the others a circle
-    const need = k === 'roofs' || HERO.some((h) => h.photo === k) ? full : Math.min(1920, this.map.r * 2.3 * this.dpr * Math.max(1, PHOTOS[k].r))
+    // the hero and the photo of the committee fill the screen, the others a circle
+    const need = k === COMMITTEE.photo || HERO.some((h) => h.photo === k) ? full : Math.min(1920, this.map.r * 2.3 * this.dpr * Math.max(1, PHOTOS[k].r))
     im.src = src(k, big ? Math.min(this.tall ? 1920 : 3840, need) : 960)
     const most = Math.min(2560, Math.round(full * 1.1))
-    return (this.lens ? new Promise((yes, no) => { im.onload = yes; im.onerror = no }) : im.decode()).then(async () => {
+    return (im.done = (this.lens ? new Promise((yes, no) => { im.onload = yes; im.onerror = no }) : im.decode()).then(async () => {
       im.bits = this.lens ? await unpack(im, im.naturalWidth > most ? { resizeWidth: most, resizeHeight: Math.round(most / (im.naturalWidth / im.naturalHeight)), resizeQuality: 'high' } : {}) : null
       if (this.playing) await this.free
       im.ok = true
       if (im.bits && (big || !this.hi[k]?.ok)) this.lens.photo(k, im.bits)
       if (!big) this.soft[k] = true
       this.dirty = true
-    }).catch(() => setTimeout(() => delete set[k], 4000))
+    }).catch(() => { setTimeout(() => delete set[k], 4000) }))
+  }
+
+  // The lens again, after the graphics card was lost. Its photos go back to the card when they are drawn.
+  mend() {
+    if (!this.lens?.lost) return
+    try { this.lens = new Lens(); this.kept = null; this.dirty = true } catch { /* no card: photos stay flat */ }
   }
 
   ratio(k) { return PHOTOS[k].r }
@@ -87,7 +94,9 @@ export class Stage {
     this.hx = w / 2
     this.hy = t ? v * 0.5 - 70 : v * 0.475
     this.hr = t ? Math.min(w * 0.478, v * 0.28) : Math.min(v * 0.5, w * 0.3)
-    this.map = layout(this)
+    const size = [w, h, v].join() // a lower resolution keeps the map and its pictures: planning it again would stop everything for a second on a slow phone
+    if (this.size !== size) this.map = layout(this)
+    this.size = size
   }
 
   // ---------- the lens ----------
@@ -97,6 +106,22 @@ export class Stage {
   cover(shot) {
     const { W } = this, H = this.tall ? this.hy + this.hr * 1.3 : this.H, r = PHOTOS[shot[0]].r, w = Math.max(W, H * r) * shot[3], h = w / r
     return [clamp(this.hx - shot[1] * w - this.mx * 14, W - w, 0), clamp(this.hy - shot[2] * h - this.my * 10, H - h, (shot.sky || 0) * h), w, h]
+  }
+
+  // ---------- the committee ----------
+  // Its lens stands beside the words, or above them on a phone. top: where the words begin there, measured by StageSection
+  get home() {
+    const { W, vh: v, tall } = this, top = this.top || v * 0.56, r = tall ? clamp((top - 76) / 2 - 10, 40, W * 0.42) : Math.min(v * 0.38, W * 0.23)
+    return { x: tall ? W / 2 : W * 0.72, y: tall ? (76 + top) / 2 : v * 0.52, r, floor: tall ? (76 + top) / 2 + r * 1.3 : v + r * 0.1 }
+  }
+  get homeShot() { return (this.tall && COMMITTEE.tall) || COMMITTEE }
+  homeRect() {
+    const { W, home: h, homeShot: { f, z } } = this, H = this.tall ? h.y + h.r * 1.4 : this.H, r = PHOTOS[COMMITTEE.photo].r, w = Math.max(W, H * r) * z, q = w / r
+    return [clamp(h.x - f[0] * w - this.mx * 14, W - w, 0), clamp(h.y - f[1] * q - this.my * 10, H - q, 0), w, q]
+  }
+  drawHome(now) {
+    const { x, y, r, floor } = this.home
+    this.drawLens(this.picture(COMMITTEE.photo, this.homeRect()), null, { x, y, r, r0: r, edge: 1e5, foot: 1, floor, open: 1, ...this.motion(now) })
   }
 
   // A, B: shots of the hero, or pictures. o: see Lens.draw.
@@ -115,6 +140,23 @@ export class Stage {
     g.clip()
     g.drawImage(im, ...c.rect)
     g.restore()
+  }
+
+  // The same for a photo on the map. While nothing about it changes it is kept as a finished picture, so the graphics card can rest.
+  drawPhoto(A, B, o) {
+    const { dpr, g } = this, tell = (p) => p && [p.key, p.image.width, ...p.rect.map((v) => v.toFixed(1))], id = [tell(A), tell(B), dpr, ...['x', 'y', 'r', 'm', 'twist'].map((k) => (o[k] || 0).toFixed(3))].join(' '), k = (this.kept ??= {})
+    if (!A || k.id !== id) { k.id = id; k.full = false; this.drawLens(A, B, o); return }
+    const x = Math.floor((o.x - o.r) * dpr) - 2, y = Math.floor((o.y - o.r) * dpr) - 2, size = Math.ceil(o.r * 2 * dpr) + 6
+    if (!k.full) {
+      k.cv ??= document.createElement('canvas')
+      k.cv.width = k.cv.height = size
+      this.g = k.cv.getContext('2d')
+      this.g.setTransform(dpr, 0, 0, dpr, -x, -y)
+      this.drawLens(A, B, o)
+      this.g = g
+      k.full = true
+    }
+    g.drawImage(k.cv, x / dpr, y / dpr, size / dpr, size / dpr)
   }
 
   // How the frame moves. m: progress of a change of photo. At rest the marks drift and a soft light passes over the arcs now and then.

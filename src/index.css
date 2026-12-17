@@ -14,6 +14,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 @layer base {
+  html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; } /* Selim wants no scrollbar, scrolling still works */
   html { background: var(--color-ink); -webkit-tap-highlight-color: transparent; }
   body { font-family: var(--font-sans); color: var(--color-ink); font-weight: 350; line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
@@ -23,11 +24,12 @@
 @layer components {
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 999px; font-weight: 520; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
   .btn:active { transform: scale(0.97); }
-  .btn-white { background: #fff; color: var(--color-ink); } .btn-line { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.75); color: #fff; } .btn-door { background: var(--color-sun); color: var(--color-ink); }
+  .btn-white { background: #fff; color: var(--color-ink); }
   /* previous and next place */
   .arrow { display: grid; place-items: center; flex: none; width: 44px; height: 52px; color: var(--color-sun); transition: transform 200ms var(--ease-out), color 200ms ease; }
   .arrow:active { transform: scale(0.9); }
   .mask { display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.16em; } .mask > span { display: block; }
+  .word { display: inline-block; } li.word { display: block; }
   /* hero thumbnails. --at: steps from the middle */
   .place { --w: 5.5rem; position: absolute; left: 50%; top: 50%; width: var(--w); height: 3.1rem; margin: -1.55rem 0 0 calc(var(--w) / -2); overflow: hidden; border: 1px solid rgb(232 196 118 / 0.45); transform: translateX(calc(var(--at) * 4.2rem + var(--side) * 1.35rem)) scale(0.72); transition: transform 600ms var(--ease-in-out), opacity 400ms ease, border-color 300ms ease; }
   .place img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.5) saturate(0.8); transition: filter 400ms ease; }
@@ -39,9 +41,14 @@
 }
 @media (hover: hover) and (pointer: fine) { .arrow:hover { color: #ffe6a8; } .arrow:first-child:hover { transform: translateX(-4px); } .arrow:last-child:hover { transform: translateX(4px); } .place:hover img { filter: brightness(0.85); } .place[data-at='0']:hover img { filter: none; } .btn-white:hover { background: var(--color-sun); } .btn-line:hover { background: rgb(255 255 255 / 0.18); } .btn-door:hover { background: #ffe6a8; } }
 .lens-ring .arcs, .lens-ring .ticks { transform-origin: 50% 50%; transition: transform 900ms var(--ease-in-out); }
-@media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover img, .opp:focus-visible img { transform: scale(1.07); } }
 .opp.near .arcs { transform: rotate(38deg); } .opp.near .ticks { transform: rotate(-64deg); }
-.opp img { transition: transform 1000ms var(--ease-out); }
+/* the end of the committee: the colour of the next section, let in without a visible beginning */
+.sink { transform-origin: 50% 100%; background: linear-gradient(to top, rgb(7 24 43) 14%, rgb(7 24 43 / 0.9) 28%, rgb(7 24 43 / 0.7) 43%, rgb(7 24 43 / 0.42) 60%, rgb(7 24 43 / 0.17) 78%, rgb(7 24 43 / 0.04) 92%, transparent); }
+/* the programmes: --turn opens the mark from its tail at the bottom, clockwise */
+.mark { mask-image: conic-gradient(from 180deg, #000 var(--turn, 360deg), transparent calc(var(--turn, 360deg) + 40deg)); } .mark.done { mask-image: none; }
+.opp .veil, .opp .glass img { transition: transform 1000ms var(--ease-out), opacity 700ms ease; }
+.more { color: var(--c); text-underline-offset: 0.35em; text-decoration-thickness: 1.5px; } .opp:focus-visible .more { text-decoration-line: underline; }
+@media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } .opp:hover .more { text-decoration-line: underline; } }
 html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; }
 @keyframes page-in { from { opacity: 0; } } .page-in { animation: page-in 450ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .btn, .arrow, .place, .place img, .opp img, .lens-ring * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } }
