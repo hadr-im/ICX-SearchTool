@@ -1,7 +1,8 @@
 // The open opportunities of a programme: a search, a few filters, and the cards, plain frosted glass over the last photo of the film
 // (src/stage/glass.js). A card says only what somebody needs to choose. Selim found the first ones, with a gold lens on each, over-designed.
 import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { OPENINGS, PROJECTS, SALARY, SHORT } from '../content.js'
+import { CURRENCY, PROJECTS, SHORT } from '../content.js'
+import { openNow, wages } from '../openings.js'
 import { SEGS } from '../stage/journey.js'
 import { reduced } from '../lib.js'
 import Dates from './Dates.jsx'
@@ -31,22 +32,22 @@ const extras = (o, id) => [
 // ---------- the rows of a programme and its filters (Selim): the benefits, then the project for Global Volunteer, the salary and the duration for the others ----------
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '') // the sheet writes "Scale Up!"
 const weeks = (o) => Math.round((on(o.end) - on(o.start)) / 6048e5)
-const pay = (v) => `${v} ${SALARY.unit}`, ALL = [SALARY.min, SALARY.max]
+const pay = (v) => `${v} ${CURRENCY}`
 const sheet = (id) => {
-  const gv = id === 'global-volunteer', rows = OPENINGS[id].map((o, i) => {
+  const gv = id === 'global-volunteer', rows = openNow(id).map((o, i) => {
     const [, name, length = ''] = o.project.match(/^(.*?)\s*(?:\[(.+)\])?$/), gives = extras(o, id)
-    return { ...o, key: i, name, length, gives, has: gives.filter(([, , yes]) => yes).map(([k]) => k), words: [name, o.provider, length, month(o.start), month(o.end)].join(' ').toLowerCase() }
+    return { ...o, key: i, name, length, gives, has: [...gives.filter(([, , yes]) => yes).map(([k]) => k), ...(/flexible/i.test(o.dates) ? ['Flexible dates'] : [])], jd: /^https?:/i.test(o.jd) ? o.jd : '', words: [name, o.provider, length, month(o.start), month(o.end)].join(' ').toLowerCase() }
   })
   const groups = [
-    { id: 'gives', title: 'Benefits', every: true, options: gv ? ['Transportation', 'Meals', 'Computer'] : ['Accommodation', 'Meals', 'Transportation', 'Computer'], fits: (o, v) => o.has.includes(v) },
+    { id: 'gives', title: 'Benefits', every: true, options: [...(gv ? ['Transportation', 'Meals', 'Computer'] : ['Accommodation', 'Meals', 'Transportation', 'Computer']), 'Flexible dates'], fits: (o, v) => o.has.includes(v) },
     gv ? { id: 'project', title: 'Project', options: PROJECTS, fits: (o, v) => plain(o.name) === plain(v) } : { id: 'length', title: 'Duration', options: ['Short term', 'Mid term'], fits: (o, v) => (weeks(o) > SHORT) === (v === 'Mid term') },
   ]
-  return { rows, groups }
+  return { rows, groups, pays: wages(rows) }
 }
 // Inside a group one match is enough, but whoever ticks two things that are provided wants both
 const passes = (o, picked, groups) => groups.every((g) => { const l = picked[g.id]; return !l?.length || (g.every ? l.every((v) => g.fits(o, v)) : l.some((v) => g.fits(o, v))) })
 const says = (o, query) => query.toLowerCase().split(/\s+/).every((w) => o.words.includes(w))
-const paid = (o, [lo, hi]) => (lo === ALL[0] && hi === ALL[1]) || (o.salary >= lo && o.salary <= hi)
+const paid = (o, wage) => !wage || (o.salary >= wage[0] && o.salary <= wage[1]) // null: the whole range
 // The stay has to lie between the two dates
 const between = (o, from, to) => (!from || o.start >= from) && (!to || o.end <= to)
 
@@ -54,29 +55,36 @@ const between = (o, from, to) => (!from || o.start >= from) && (!to || o.end <= 
 const Fact = ({ icon, title, off, className = '', children }) => <span title={title} className={`flex min-w-0 items-center gap-2.5 ${off ? 'text-white/65' : ''} ${className}`}><Icon d={ICON[icon]} className={`-ml-0.5 size-5 shrink-0 [stroke-width:1.4] ${off ? 'text-white/50' : 'text-sun/90'}`} /><span>{children}</span></span>
 
 // Quiet on purpose: only the name and "Apply" stand out, the facts are light and small (Selim found the first version crowded and its text too strong).
-// Every line of a card has the same height and the same distance to the next one. The second column fits the longest wording, or it would break into two lines
+// Every line of a card has the same height and the same distance to the next one. The second column fits the longest wording, or it would break into two lines.
+// The whole card leads to the opportunity: a link lies under its words, and a click on a word is passed on to it. So the JD booklet can be a link of its own.
 function Card({ o, n }) {
-  const left = o.available
+  const left = o.available, flexible = o.has.includes('Flexible dates') && <Fact icon="Flexible dates" className={o.salary ? '' : 'col-span-full @[30.5rem]:col-span-1'}>Flexible dates</Fact>
   return (
     <li data-key={o.key} className="@container flex">
-      <a href={o.link} target="_blank" rel="noreferrer" className="opening come group relative flex w-full scroll-mb-8 scroll-mt-28 flex-col rounded-[1.25rem] p-5 text-[0.94rem] font-[350] leading-[1.35rem] text-white/90 @[34rem]:px-7" style={{ '--n': n }}>
+      <div onClick={(e) => e.target.closest('a') || e.currentTarget.querySelector('.whole').click()} className="opening come group relative flex w-full cursor-pointer flex-col rounded-[1.25rem] p-5 text-[0.94rem] font-[350] leading-[1.35rem] text-white/90 @[34rem]:px-7" style={{ '--n': n }}>
         <Pane />
+        <a href={o.link} target="_blank" rel="noreferrer" aria-label={`Apply: ${o.name}, ${o.provider}, ${dates(o.start, o.end)}`} className="whole scroll-mb-8 scroll-mt-28" />
         <span className="flex items-start justify-between gap-4">
           <h3 className="text-[1.6rem] text-white @md:text-[1.7rem]">{o.name}</h3>
-          <Fact icon="slots" className="mt-1 shrink-0">{left < 1 ? 'Full' : `${left} ${left === 1 ? 'slot' : 'slots'} left`}</Fact>
+          <Fact icon="slots" className="mt-1 shrink-0">{left} {left === 1 ? 'slot' : 'slots'} left</Fact>
         </span>
         <span className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3.5 @[30.5rem]:grid-cols-[1fr_14.2rem]">
-          <Fact icon="dates" className={`col-span-full ${o.salary ? '@[30.5rem]:col-span-1 @[30.5rem]:whitespace-nowrap' : ''}`}>{dates(o.start, o.end)}{o.dates && <>, {o.dates}</>}</Fact>
+          <Fact icon="dates" className={`col-span-full ${o.salary || flexible ? '@[30.5rem]:col-span-1 @[30.5rem]:whitespace-nowrap' : ''}`}>{dates(o.start, o.end)}</Fact>
+          {!o.salary && flexible}
           <Fact icon="host" className={o.salary ? '@[30.5rem]:order-2' : ''}>{[o.provider, !/^open$/i.test(o.status) && o.status].filter(Boolean).join(', ')}</Fact>
           {o.length ? <Fact icon="length" className={o.salary ? '@[30.5rem]:order-1' : ''}>{o.length}</Fact> : <span />}
           {o.salary && <Fact icon="salary" title="Salary" className="col-span-full @[30.5rem]:order-2 @[30.5rem]:col-span-1"><span className="sr-only">Salary: </span>{pay(o.salary)} per month</Fact>}
           {o.gives.map(([k, how, yes]) => <Fact key={k} icon={k} title={k} off={!yes} className="col-span-full @[30.5rem]:order-3 @[30.5rem]:col-span-1"><span className="sr-only">{k}: </span>{how}</Fact>)}
         </span>
-        <span className="mt-auto flex items-center justify-between gap-4 pt-3.5">
-          <Fact icon="fee" title="Fee"><span className="sr-only">Fee: </span>{o.discount ? <><s className="mr-2 text-white/70">{o.fee} €</s>{o.discount} €</> : `${o.fee} €`}</Fact>
-          <span className="flex items-center gap-2 text-[1rem] font-[500] text-white">{left < 1 ? 'See details' : 'Apply'}<svg viewBox="0 0 20 20" fill="none" stroke="var(--c)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.15rem] transition-transform duration-300 ease-(--ease-out) group-hover:translate-x-1.5" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" /></svg></span>
+        <span className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3.5 pt-3.5">
+          {o.salary && flexible}
+          {/* Global Talent and Global Teacher have no fee */}
+          {o.fee != null && <Fact icon="fee" title="Fee"><span className="sr-only">Fee: </span>{o.discount ? <><s className="mr-2 text-white/70">{o.fee} €</s>{o.discount} €</> : `${o.fee} €`}</Fact>}
+          {/* a quiet link, on a phone in a line of its own */}
+          {o.jd && <span className="flex items-center gap-2.5 max-sm:order-first max-sm:w-full"><Icon d={ICON.booklet} className="-ml-0.5 size-5 shrink-0 text-sun/90 [stroke-width:1.4]" /><a href={o.jd} target="_blank" rel="noreferrer" className="book">Job description</a></span>}
+          <span aria-hidden="true" className="ml-auto flex items-center gap-2 text-[1rem] font-[500] text-white">Apply<svg viewBox="0 0 20 20" fill="none" stroke="var(--c)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.15rem] transition-transform duration-300 ease-(--ease-out) group-hover:translate-x-1.5"><path d="M3 10h13M11 5l5 5-5 5" /></svg></span>
         </span>
-      </a>
+      </div>
     </li>
   )
 }
@@ -84,11 +92,11 @@ function Card({ o, n }) {
 const NONE = { from: '', to: '' }
 
 export default function Openings({ id: programme }) {
-  const { rows, groups } = useMemo(() => sheet(programme), [programme])
-  const [query, setQuery] = useState(''), [when, setWhen] = useState(NONE), [picked, setPicked] = useState({}), [wage, setWage] = useState(ALL), [open, setOpen] = useState(false)
+  const { rows, groups, pays } = useMemo(() => sheet(programme), [programme])
+  const [query, setQuery] = useState(''), [when, setWhen] = useState(NONE), [picked, setPicked] = useState({}), [wage, setWage] = useState(null), [open, setOpen] = useState(false)
   const list = useRef(), was = useRef(null), id = useId(), words = useDeferredValue(query.trim())
   const found = useMemo(() => rows.filter((o) => says(o, words) && between(o, when.from, when.to) && paid(o, wage)), [rows, words, when, wage]), shown = useMemo(() => found.filter((o) => passes(o, picked, groups)), [found, picked, groups])
-  const used = Object.values(picked).reduce((n, l) => n + l.length, 0) + !!when.from + !!when.to + (wage[0] > ALL[0] || wage[1] < ALL[1])
+  const used = Object.values(picked).reduce((n, l) => n + l.length, 0) + !!when.from + !!when.to + !!wage
 
   // The cards that stay glide to their new place, those that come back fade in
   const before = () => { was.current = new Map([...list.current.children].map((n) => [n.dataset.key, n.getBoundingClientRect()])) }
@@ -106,8 +114,8 @@ export default function Openings({ id: programme }) {
   const tick = (g, v) => { before(); setPicked((p) => { const l = p[g.id] || []; return { ...p, [g.id]: l.includes(v) ? l.filter((x) => x !== v) : [...l, v] } }) }
   const date = (k, v) => { before(); setWhen((w) => ({ ...w, [k]: v, ...(k === 'from' && w.to && v > w.to ? { to: '' } : {}) })) } // a start after the end takes the end away
   const choose = (g, v) => { before(); setPicked((p) => ({ ...p, [g.id]: v ? [v] : [] })) }
-  const range = (v) => { if (v[0] !== wage[0] || v[1] !== wage[1]) { before(); setWage(v) } }
-  const clear = () => { before(); setPicked({}); setWage(ALL); setWhen(NONE); setQuery('') }
+  const range = (v) => { before(); setWage(v[0] > pays.min || v[1] < pays.max ? v : null) }
+  const clear = () => { before(); setPicked({}); setWage(null); setWhen(NONE); setQuery('') }
   const count = `${shown.length} ${shown.length === 1 ? 'opportunity' : 'opportunities'}`
 
   const some = (g, v) => found.some((o) => passes(o, picked, g.every ? groups : groups.filter((x) => x !== g)) && g.fits(o, v)) // would it leave anything
@@ -170,10 +178,10 @@ export default function Openings({ id: programme }) {
                         <Choose label="Project" hint="Choose project" value={picked.project?.[0] || ''} options={groups[1].options.map((v) => [v, some(groups[1], v)])} onChange={(v) => choose(groups[1], v)} />
                       </div>
                     ) : <>
-                      <div role="group" aria-label="Salary range" className="mt-6 low:mt-4">
-                        <p className="text-[0.95rem]">Salary range <span className="text-white/75">in {SALARY.unit}</span></p>
-                        <Range names={['Lowest salary', 'Highest salary']} {...SALARY} value={wage} say={(v) => `${pay(v)} per month`} onChange={range} />
-                      </div>
+                      {pays && <div role="group" aria-label="Salary range" className="mt-6 low:mt-4">
+                        <p className="text-[0.95rem]">Salary range <span className="text-white/75">in {CURRENCY}</span></p>
+                        <Range names={['Lowest salary', 'Highest salary']} {...pays} value={wage || [pays.min, pays.max]} say={(v) => `${pay(v)} per month`} onChange={range} />
+                      </div>}
                       {boxes(groups[1])}
                     </>}
                   </div>
@@ -187,7 +195,14 @@ export default function Openings({ id: programme }) {
               <ul ref={list} className="grid gap-4 md:grid-cols-2 md:gap-6">
                 {shown.map((o, i) => <Card key={o.key} o={o} n={3 + Math.min(i, 6)} />)}
               </ul>
-              {!shown.length && (
+              {!rows.length && (
+                <div className="pointer-events-auto relative rounded-[1.25rem] p-7">
+                  <Pane />
+                  <p className="relative font-display text-[1.5rem] font-[600] leading-tight">Nothing is open right now</p>
+                  <p className="relative mt-2 text-white/85">New opportunities appear here as soon as they open.</p>
+                </div>
+              )}
+              {rows.length > 0 && !shown.length && (
                 <div className="pointer-events-auto relative rounded-[1.25rem] p-7">
                   <Pane />
                   <p className="relative font-display text-[1.5rem] font-[600] leading-tight">Nothing matches that</p>

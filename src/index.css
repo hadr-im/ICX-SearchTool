@@ -50,6 +50,8 @@
 .opp .mark, .opp .name { opacity: 0; filter: blur(18px); transition: opacity 1300ms cubic-bezier(0.35, 0, 0.35, 1), filter 1600ms cubic-bezier(0.25, 0.4, 0.3, 1); transition-delay: var(--late, 0ms); }
 .opp .name { filter: blur(14px); transition-delay: calc(var(--late, 0ms) + 220ms); }
 [data-arrived] .opp[data-seen] .mark, [data-arrived] .opp[data-seen] .name { opacity: 1; filter: none; }
+/* they stand there already: on the way back from a programme */
+[data-there] .opp .mark, [data-there] .opp .name { opacity: 1; filter: none; transition: none; }
 @media (min-width: 768px) { .opp { --late: calc(var(--i) * 170ms); } }
 /* the photo behind the lenses: it comes in a little closer while it fades in */
 .backdrop { opacity: 0; transform: scale(1.06); transition: opacity 1100ms ease, transform 1600ms var(--ease-out); will-change: opacity, transform; }
@@ -76,7 +78,8 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
 .pane { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: rgb(16 44 54 / 0.9); }
 .frost { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
 .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: rgb(10 32 44 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); transition: background-color 300ms ease, box-shadow 300ms ease; }
-.opening > :not(.pane) { position: relative; }
+.opening > :not(.pane) { position: relative; } .opening > .whole { position: absolute; inset: 0; border-radius: inherit; }
+.book { position: relative; white-space: nowrap; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.38); text-decoration-thickness: 1px; text-underline-offset: 0.28em; transition: text-decoration-color 200ms ease, color 200ms ease; } .book::before { content: ''; position: absolute; inset: -0.7rem -0.35rem; } /* room for a finger */
 .seek:focus-within .pane::after { box-shadow: inset 0 0 0 1.5px var(--color-sun); } .seek input::-webkit-search-cancel-button { display: none; }
 /* the calendar of the two dates: the glass of the cards, a little darker, as it lies over them. The chosen days are gold, the days between them light */
 .calendar { animation: opens 220ms var(--ease-out); box-shadow: 0 24px 60px -20px rgb(0 8 14 / 0.8); } .calendar .pane::after { background-color: rgb(8 28 39 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); } @keyframes opens { from { opacity: 0; transform: translateY(-8px); } }
@@ -94,6 +97,6 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
 :checked + .tick { background: var(--color-sun); color: var(--color-ink); box-shadow: none; } :focus-visible + .tick { outline: 3px solid var(--color-sun); outline-offset: 3px; }
 /* on a phone and a tablet the filters open under the search */
 @media (max-width: 1279px) { .filters:not([data-open]) { display: none; } }
-@media (hover: hover) and (pointer: fine) { .opening:hover .pane::after { background-color: rgb(10 32 44 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38); } .pick:hover { color: var(--color-sun); } .field:hover > .pane::after { box-shadow: inset 0 0 0 1px #fff; } .option:not([aria-selected='true']):hover { background: rgb(255 255 255 / 0.16); color: #fff; } .date:not(:disabled, [data-end]):hover .num { background: rgb(255 255 255 / 0.16); } .step:not(:disabled):hover { color: #ffe6a8; } .choice:hover .tick { box-shadow: inset 0 0 0 1.5px #fff; } .choice:hover :checked + .tick { box-shadow: none; } }
+@media (hover: hover) and (pointer: fine) { .opening:hover .pane::after { background-color: rgb(10 32 44 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38); } .pick:hover { color: var(--color-sun); } .book:hover { color: #fff; text-decoration-color: var(--color-sun); } .field:hover > .pane::after { box-shadow: inset 0 0 0 1px #fff; } .option:not([aria-selected='true']):hover { background: rgb(255 255 255 / 0.16); color: #fff; } .date:not(:disabled, [data-end]):hover .num { background: rgb(255 255 255 / 0.16); } .step:not(:disabled):hover { color: #ffe6a8; } .choice:hover .tick { box-shadow: inset 0 0 0 1.5px #fff; } .choice:hover :checked + .tick { box-shadow: none; } }
 @keyframes page-in { from { opacity: 0; } } .page-in { animation: page-in 450ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .come, .haze, .calendar { animation: none !important; } .tick, .pane::after, .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } .backdrop { transform: none; transition-property: opacity; } }

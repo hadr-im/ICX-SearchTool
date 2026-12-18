@@ -3,10 +3,19 @@
 // size of the screen had to be worked out again on every frame, and made the way there stutter.)
 import { PHOTOS } from '../photos.js'
 
+// They stay for the whole visit: whoever comes back from a programme finds them there. W, H: the size of the place they stand in
+export const painted = {}
+export const keyOf = (W, H) => [W, H, Math.min(devicePixelRatio || 1, innerWidth < 768 ? 2 : 1.5)].join()
+export function behind(id, name, im, W, H) {
+  const key = keyOf(W, H)
+  if (painted[id]?.key !== key) painted[id] = { key, cv: paint(name, im, W, H, +key.split(',')[2]) }
+  return painted[id].cv
+}
+
 const INK = '7,24,43'
 const sheet = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; return g }
 
-export function paint(name, im, W, H, dpr) {
+function paint(name, im, W, H, dpr) {
   const g = sheet(W * dpr, H * dpr), { width: X, height: Y } = g.canvas, f = PHOTOS[name]
   // the photo fills the screen around its focus point. grow: the soft one is a little larger, so its edges are never seen
   const photo = (to, x, y, grow = 1) => { const w = Math.max(x, y * f.r) * grow, h = w / f.r; to.drawImage(im, (x - w) * f.fx, (y - h) * f.fy, w, h) }

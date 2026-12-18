@@ -5,9 +5,11 @@ gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: t
 export { gsap, ScrollTrigger }
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 // leap: set by the film on the page, so it shows the place of a jump at once instead of running through every stop on the way
-// door: where the page stands at the top of a section that lies over the end of a film. tug(k): pulls at that section, k from 0 to 1
+// door: where a small scroll up is held, or null: { at: the top of a section that lies over the end of a film } or, on the cover of a programme,
+// { at: 0, out: what a scroll up does there }. tug(k): pulls at that section, k from 0 to 1
+// busy: the way back to the programmes runs (cover.js). Nothing scrolls, and a gesture that still goes on when it ends belongs to it
 // next: shows the programmes over the end of the film, as far as the film is (see Opportunities)
-export const scroll = { lenis: null, guard: null, leap: null, next: null, door: null, tug: null }
+export const scroll = { lenis: null, guard: null, leap: null, next: null, door: null, tug: null, busy: false }
 // Browsers drop a tab in the background to save memory, and load the page again when the visitor returns. Then it goes on
 // where they were, without the intro. back.to is that place, or null on a fresh visit: App goes there once and clears it.
 // spot: the place on the trail and the photo of the hero, kept by StageSection. On a phone scrollY alone is not exact, as the address bar comes and goes.
@@ -33,6 +35,10 @@ const returning = performance.getEntriesByType?.('navigation')[0]?.type === 'bac
 // A tab the browser had dropped goes on where it was, and so does a refresh further down. Somebody who refreshes at the top or enters the address
 // again gets the intro. Safari and Firefox do not say that they dropped a tab: there a page that loads right after a return counts as one.
 const kind = performance.getEntriesByType?.('navigation')[0]?.type, dropped = 'wasDiscarded' in document ? document.wasDiscarded : old && Date.now() - old.seen < RETURN
+// The address of the home page stays without #top or #opportunities once the page is there. With one of them left in it, a refresh at the top would
+// go to the programmes and play no intro.
+export const clean = () => { if (/^#(top|opportunities)$/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search) }
+if (location.hash === '#top' || (kind === 'reload' && old?.hash === location.hash && old.y <= 4)) clean()
 export const back = { to: returning || (old && old.hash === location.hash && (old.away || dropped || (kind === 'reload' && old.y > 4)) ? old : null) }
 // The browser itself scrolls to the top for #top, before it reports the new hash: so the logo calls `before` first.
 let left = null
@@ -46,11 +52,13 @@ document.addEventListener('visibilitychange', () => { if (leaving) return; away 
 // A section that lies over the end of a film (the programmes, the open opportunities) is not left by accident (Selim, 18 December 2026): a scroll up
 // from further down ends at its top, and there one has to pull on. Less than that only tugs at it, and it springs back.
 const PULL = { wheel: 250, touch: 0.2, rest: 900 } // px of the wheel (three notches of a mouse), part of the screen for a finger, ms until a new try
+const OUT = { wheel: 90, touch: 0.1 } // on the cover one scroll is enough, as everywhere else in a film
 let pull = 0, beat = 0, came = false, calm // came: this gesture began further down
 const loose = () => { clearTimeout(calm); pull = 0; scroll.tug?.(0) }
 const hold = (e, l) => {
   if (e.event.target.closest?.('[data-lenis-prevent-touch]') && e.event.type.startsWith('touch')) return // a slider
-  const kind = e.event.type, touch = kind.startsWith('touch'), edge = scroll.door?.(), at = l.targetScroll, now = performance.now(), gap = now - beat
+  const kind = e.event.type, touch = kind.startsWith('touch'), door = scroll.door?.(), edge = door?.at, at = l.targetScroll, now = performance.now(), gap = now - beat
+  if (scroll.busy) { came = true; pull = 0; beat = now; e.deltaY = 0; if (e.event.cancelable) e.event.preventDefault(); return }
   if (kind === 'touchstart') { came = false; pull = 0; return }
   if (kind === 'touchend') {
     loose()
@@ -62,12 +70,12 @@ const hold = (e, l) => {
   beat = now
   if (!touch && gap > 160) came = false
   if (!touch && gap > PULL.rest) pull = 0
-  if (edge == null || e.deltaY >= 0 || at < edge - 2) { if (pull) loose(); return }
+  if (edge == null || e.deltaY >= 0 || at < edge - 2) { if (pull) loose(); if (edge == null && e.deltaY < 0) came = true; return } // came: also while a film still runs up to its cover
   if (at > edge + 1) { came = true; e.deltaY = Math.max(e.deltaY, edge - at); return }
   clearTimeout(calm)
   if (!came) pull += Math.min(140, -e.deltaY)
-  const need = touch ? PULL.touch * innerHeight : PULL.wheel
-  if (pull >= need) { loose(); return }
+  const much = door.out ? OUT : PULL, need = touch ? much.touch * innerHeight : much.wheel
+  if (pull >= need) { loose(); if (door.out) { e.deltaY = 0; came = true; door.out() } return } // came: what is left of this gesture does not leave the programmes too
   scroll.tug?.(pull / need)
   if (!touch) calm = setTimeout(() => scroll.tug?.(0), 260)
   if (e.event.cancelable) e.event.preventDefault()
@@ -80,7 +88,12 @@ export function startScroll() {
   l.on('scroll', ScrollTrigger.update); const f = (t) => l.raf(t * 1000); gsap.ticker.add(f); gsap.ticker.lagSmoothing(0)
   return () => { gsap.ticker.remove(f); l.destroy(); scroll.lenis = null }
 }
+// From a programme back to the section of the programmes: Back if the visitor came from there (`up`, set by App), so the history stays short
+export const rise = () => { if (history.state?.up) history.back(); else location.hash = 'opportunities' }
 export const toY = (y, o = {}) => { const l = scroll.lenis; if (!l) return window.scrollTo(0, y); l.resize(); l.scrollTo(y, { duration: 1.2, force: true, ...o }) }
+// A window of a new size, a phone that was turned: the films get another length, so the same place lies at another height, y. go: the film jumps there.
+// Not while somebody types, as some phones count the keyboard as a new size, and not on the way back to the programmes.
+export const stayAt = (y, go) => { if (scroll.busy || Math.abs(y - scrollY) < 1 || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; go(); toY(y, { immediate: true }) }
 // Straight to y, and the film shows that place at once
 export const leap = (y) => { scroll.leap?.(); toY(y, { immediate: true }) }
 export const go = (id) => { const el = document.getElementById(id); if (el) leap(el.getBoundingClientRect().top + scrollY) }

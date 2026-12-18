@@ -45,25 +45,27 @@ export const PROGRAMMES = {
 }
 // The open opportunities, in the shape of the committee's sheet (one row per opportunity, the same columns).
 // SAMPLE DATA, not real yet: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
-// every filter finds something. The column `computer` was asked for by Selim, it is not in the rows of the sheet we have. Replace all of it with the sheet before publishing.
+// every filter finds something. dates: the column "Fixed / Flexible". jd: the link of the JD booklet, typed in by the
+// committee. Replace all of it with the sheet before publishing.
 const ROWS = [
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 5, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided', computer: '' },
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 2, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '2 meal(s)', transport: 'Provided & Not Covered', computer: 'Provided & Covered' },
+  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },
+  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },
+  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 5, start: '2027-05-31', end: '2027-06-28', dates: 'Flexible', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided', computer: '' },
+  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 2, start: '2027-05-31', end: '2027-06-28', dates: 'Flexible', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '2 meal(s)', transport: 'Provided & Not Covered', computer: 'Provided & Covered', jd: 'https://aiesec.org/' },
   { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 4, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Provided & Covered', computer: 'Provided & Covered' },
   { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '1 meal(s)', transport: 'Not provided', computer: '' },
 ]
-// Global Talent and Global Teacher also say what they pay, and some of them last longer. All of it made up, like the rest of the last three rows.
+// Global Talent and Global Teacher also say what they pay, and some of them last longer. They have no fee (Selim, 18 December 2026).
+// The salaries and the lengths are made up, like the rest of the last three rows.
 const JOBS = [
   { salary: 600 }, { salary: 750 }, { salary: 900 },
   { salary: 1000, project: 'Scale Up! [24 weeks]', end: '2027-11-15' }, { salary: 800, project: 'Fingerprint [12 weeks]', end: '2027-09-22' }, { salary: 650, project: 'Scale Up! [26 weeks]', end: '2027-11-29' },
 ]
-const WORK = ROWS.map((o, i) => ({ ...o, ...JOBS[i] }))
+const WORK = ROWS.map((o, i) => ({ ...o, fee: null, ...JOBS[i] }))
 export const OPENINGS = { 'global-volunteer': ROWS, 'global-talent': WORK, 'global-teacher': WORK }
 // The filters Selim asked for. The salary is in dinars per month, a short term lasts up to 12 weeks (both confirmed by Selim, 18 December 2026).
 export const PROJECTS = ['Heartbeat', 'Global Classroom', 'Youth for Impact', 'Fingerprint', 'Happy Bus', 'Explorer', 'Raise Your Voice', 'On the Map', 'Skill Up', 'Equify', 'Green Leaders', 'Aquatica', 'Rooted', 'Scale Up', 'Myself My World']
-export const SALARY = { min: 600, max: 1000, step: 50, unit: 'TND' }, SHORT = 12
+export const CURRENCY = 'TND', SHORT = 12
 export const STEPS = [['Choose an opportunity', 'Look through the open opportunities below and pick the one that fits you.'], ['Apply and interview', 'You talk to the host and to us, so both sides know what to expect.'], ['Book your flight', 'Monastir airport is 20 km from Sousse. The Sahel Metro links the two.'], ['Land in Sousse', 'Our team helps you settle in and find your feet.']]
 // The photos of the steps after the first, whose lens holds the photo of the programme, as [photo, focus x, focus y, zoom]: a hand writing
 // in a notebook beside a laptop and a suitcase in an airport terminal (both chosen by Selim: the steps show the step itself, not Sousse), and the shadow of a plane on the sea as it comes in to land. The last one stays behind the open opportunities.

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import logo from '../assets/logo.svg'
 import { BRAND } from '../content.js'
+import { pass } from './cover.js'
 
 // The logo, a thin line and the name on the left, one plain link on the right
 export function Bar({ nav, home }) {
@@ -24,7 +25,7 @@ export default function Header({ nav, show, film: name = 'top' }) {
     const onScroll = () => {
       const n = scrollY, film = document.getElementById(name), end = film ? film.offsetHeight - innerHeight : 0, tail = (film?.dataset.tail || 0) * innerHeight, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - tail - innerHeight * 0.5
       if (Math.abs(n - y) < 6) return
-      ref.current.dataset.away = past && n > y ? '1' : ''
+      ref.current.dataset.away = past && n > y && !pass.back ? '1' : ''
       ref.current.dataset.solid = past || trail ? '1' : '' // the map is bright and the logo is white: a soft shade comes from the top, like the one of the hero
       y = n
     }

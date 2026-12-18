@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ScrollTrigger, back, reduced, scroll, spot, toY } from '../lib.js'
+import { ScrollTrigger, back, reduced, scroll, spot, stayAt, toY } from '../lib.js'
 import { Stage, SEGS, STOPS, INTRO, WAIT, OPEN, TEXT } from '../stage/Stage.js'
 import { drift, told, where } from '../stage/trail.js'
 import { HERO, BENEFITS, COMMITTEE } from '../content.js'
@@ -36,7 +36,7 @@ export default function StageSection({ onReady }) {
 
   useEffect(() => {
     const still = reduced(), el = root.current, s = (st.current = new Stage(cv.current, intro))
-    let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
+    let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0, long = 0, lastY = scrollY
     const touch = matchMedia('(pointer: coarse)').matches
     s.still = still
     played = true
@@ -67,7 +67,7 @@ export default function StageSection({ onReady }) {
     const inside = () => scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
     scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'swap', 'tell', 'stay'].includes(where(target()).k) ? CALM : AHEAD) : 0)
 
-    scroll.door = () => (p > SEGS.total - 0.02 ? el.offsetTop + len() : null) // the programmes are there
+    scroll.door = () => (p > SEGS.total - 0.02 ? { at: el.offsetTop + len() } : null) // the programmes are there
 
     // One scroll, one stop. A gesture that starts at a stop always goes on to the next one, however small it is,
     // and nobody is ever left between two stops: the move they started is finished, until the ring is full.
@@ -139,6 +139,7 @@ export default function StageSection({ onReady }) {
     const us = el.querySelector('#committee'), sink = el.querySelector('.sink'), ours = { veil: us.querySelector('.veil'), say: us.querySelector('.say'), logo: us.querySelector('.sign'), lines: us.querySelectorAll('.mask > span'), words: us.querySelectorAll('.word') }
     const place = () => {
       const m = s.map
+      long = len()
       s.top = ours.say.offsetTop
       for (const { a, i } of parts) {
         const o = m.nodes[i + 1], edge = o.side * (m.R + m.wide / 2) + o.x, c = a.style, wet = i % 2 === 0
@@ -219,6 +220,7 @@ export default function StageSection({ onReady }) {
     }
     const frame = (n) => {
       raf = requestAnimationFrame(frame)
+      lastY = scrollY
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       const parked = p > LEAVE.a && lastP > LEAVE.a && !s.dirty // the photo of the committee stands still while it fades, and behind the programmes
       if (last && seen && !document.hidden && !parked) s.pace(dt * 1000)
@@ -251,10 +253,12 @@ export default function StageSection({ onReady }) {
       if (matchMedia('(pointer: coarse)').matches && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return
       lw = innerWidth
       lh = innerHeight
+      const was = lastY, film = was / long, rest = was - long
       s.resize()
       name()
       place()
       shown = -1
+      if (mode !== 'intro') stayAt(rest < -4 ? film * long : long + rest, () => { jump = true; wait(160) })
     }
     const gaze = (e) => { if (!still && e.pointerType === 'mouse') { s.tx = (e.clientX / innerWidth - 0.5) * 2; s.ty = (e.clientY / innerHeight - 0.5) * 2 } }
     // a phone may take the graphics card away from a tab in the background

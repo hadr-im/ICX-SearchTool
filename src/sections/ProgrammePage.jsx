@@ -6,12 +6,13 @@ import Header from './Header.jsx'
 import Openings from './Openings.jsx'
 import ProgrammeFilm from './ProgrammeFilm.jsx'
 import Skip from './Skip.jsx'
-import { pass, places } from './cover.js'
+import { slots } from '../openings.js'
+import { pass } from './cover.js'
 
 const RISE = SEGS.find((s) => s.k === 'rise'), DIVE = SEGS.find((s) => s.k === 'dive')
 
 export default function ProgrammePage({ id, nav }) {
-  const p = PROGRAMMES[id], root = useRef(), skip = useRef(), free = places(id)
+  const p = PROGRAMMES[id], root = useRef(), skip = useRef(), free = slots(id)
   const shots = [[p.photo, ...p.f, 1.1], ...WAY]
   // The skip button, shown from the first step until the dive: straight to the open opportunities, without running through the film.
   // The film learns of a jump through scroll.leap. Until ProgrammeFilm sets its own, the number of free places stands in: its click

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { STEPS } from '../content.js'
-import { ScrollTrigger, gsap, reduced, scroll, toY } from '../lib.js'
+import { ScrollTrigger, gsap, reduced, rise, scroll, stayAt, toY } from '../lib.js'
 import { Journey, SEGS, STOPS, told, where } from '../stage/journey.js'
 import { Glass, NIGHT, pictures } from '../stage/glass.js'
 import { COME } from './Openings.jsx'
-import { pass } from './cover.js'
+import { exit, pass, warmBack } from './cover.js'
 import { Free, hold, Say, Tint } from './CoverWords.jsx'
 
 const CAP = 1.6 // screens per second, the top speed of the film
@@ -34,7 +34,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
   useEffect(() => {
     // coming: from the opportunities, under the way in, which hands over its lens and the photo of the cover, ready
     const still = reduced(), el = root.current, j = new Journey(cv.current, shots, p.color, pass.on ? pass.gift : null)
-    let coming = pass.on, raf, idle, from = null, heard = 0, held = false, last = 0, pp = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, drawn = 0, top = 0, R0 = 100
+    let coming = pass.on, raf, idle, from = null, heard = 0, held = false, last = 0, pp = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, drawn = 0, top = 0, long = 0, lastY = scrollY, R0 = 100
     const touch = matchMedia('(pointer: coarse)').matches
     j.still = still
     if (coming) {
@@ -51,8 +51,11 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     const y = (v) => top + (v / SEGS.total) * len()
     const inside = () => scrollY > top - 2 && scrollY < top + len() - 4
     scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold'].includes(where(target()).k) ? CALM : AHEAD) : 0)
-    scroll.door = () => (cards.here ? top + len() : null)
-    scroll.tug = (k) => { wrap.toggleAttribute('data-pull', k > 0); wrap.style.translate = k && !still ? `0 ${(k * 34).toFixed(1)}px` : '' }
+    // On the cover a scroll up leads back to the programmes (cover.js), once the film stands there for a moment: not at the end of a fast scroll through it
+    let stood = 0, stirred = performance.now(), away = false
+    const leave = (keys) => exit(id, rise, () => { away = true; el.style.visibility = 'hidden' }, keys)
+    scroll.door = () => (cards.here ? { at: top + len() } : stood && !coming && !pass.on && performance.now() - stood > 350 ? { at: 0, out: () => leave() } : null)
+    scroll.tug = (k) => { if (k && !cards.here) return; wrap.toggleAttribute('data-pull', k > 0); wrap.style.translate = k && !still ? `0 ${(k * 34).toFixed(1)}px` : '' }
     // One scroll, one step, as on the home page: a gesture that starts at a step always goes on to the next one, and nobody is left between two
     const next = (a, b) => (dir > 0 ? ALL.find((x) => x > b) : ALL.filter((x) => x < a).pop())
     const settle = () => {
@@ -83,6 +86,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       e.preventDefault()
       const t = target(), to = down ? ALL.find((x) => x > t + 0.1) : ALL.filter((x) => x < t - 0.1).pop()
       if (to !== undefined) toY(y(to), { duration: Math.min(2, 0.4 + Math.abs(to - t) * 0.8) })
+      else if (up && stood && !e.repeat) leave(true)
     }
     // the number of free places leads straight to the opportunities, without running through the film
     const toCards = (e) => { e.preventDefault(); const h = document.getElementById('open-now-at'); jump = true; toY(h.getBoundingClientRect().top + scrollY, { immediate: true }) }
@@ -94,14 +98,15 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     // ---------- words ----------
     const parts = STEPS.map((_, i) => {
       const a = el.querySelector(`#step-${i}`), come = SEGS.find((s) => s.k === (i ? 'leg' : 'rise') && s.i === i), end = SEGS.find((s) => s.k === 'hold' && s.i === i)
-      return { a, i, from: come.b, end: end.b, lines: a.querySelectorAll('.mask > span'), words: a.querySelectorAll('.word'), line: a.querySelector('.draws') }
+      return { a, i, from: come.b, end: end.b, lines: a.querySelectorAll('.mask > span'), words: a.querySelectorAll('.word') }
     })
     // where the cover had its words: left of the photo, or under the road on a phone
     const place = () => {
-      const m = j.map
       top = track.current.getBoundingClientRect().top + scrollY
+      long = len()
       j.top = say.offsetTop
       j.resize()
+      const m = j.map // after resize, which plans a new one for a new size
       R0 = j.home.r
       hold(num, R0)
       for (const { a } of parts) {
@@ -139,7 +144,6 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
         set(q.a, 1 - left, still ? [0, 0] : j.drift(p, q.i))
         q.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(t, 0.02 + k * 0.1, 0.38 + k * 0.1))) * 115}%,0)` })
         sayWords(q.words, seg(t, 0.28, 0.96))
-        q.line.style.transform = `scaleX(${still ? 1 : out(seg(t, 0.1, 0.6))})`
       }
       // at the end of the dive the photo gets darker, and once it stands still also softer at the sides. It stays like that behind the opportunities
       const down = seg(p, DIVE.a, DIVE.b)
@@ -169,6 +173,8 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     // ---------- frame ----------
     const frame = (n) => {
       raf = requestAnimationFrame(frame)
+      if (away) return
+      lastY = scrollY
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       if (last && seen && !document.hidden) j.pace(dt * 1000)
       last = now
@@ -182,6 +188,9 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
         if (Math.abs(want - pp) < 1e-4) pp = want
       }
       // on the map the wind and the birds go on, on a phone 30 times a second. Behind the opportunities the photo stands still.
+      if (pp !== lastP) stirred = performance.now()
+      if (pp < 0.03) stood ||= performance.now()
+      else stood = 0
       const moving = pp !== lastP || Math.abs(j.tx - j.mx) + Math.abs(j.ty - j.my) > 0.004
       const alive = !still && pp < SEGS.total - 0.01 && now - drawn > (touch ? 0.03 : 0)
       const sharp = coming && j.hi[shots[0][0]]?.ok
@@ -198,8 +207,12 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       if (touch && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return // the address bar of a phone comes and goes
       lw = innerWidth
       lh = innerHeight
+      const was = lastY, film = (was - top) / long, rest = was - top - long
       place()
       shown = -1
+      stayAt(top + (rest < -4 ? film * long : long + rest), () => { jump = true; wait(160) })
+      clearTimeout(again)
+      again = setTimeout(ready, 600)
     }
     const gaze = (e) => { if (!still && e.pointerType === 'mouse' && pp < SEGS.total - 0.01) { j.tx = (e.clientX / innerWidth - 0.5) * 2; j.ty = (e.clientY / innerHeight - 0.5) * 2 } }
     const awake = () => { if (!document.hidden) j.mend() }
@@ -211,6 +224,12 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     addEventListener('pointermove', gaze)
     document.fonts?.ready.then(() => { place(); j.dirty = true; shown = -1 })
     raf = requestAnimationFrame(frame)
+    // the pictures for the way back, while the visitor reads and nothing moves
+    let dead = false, again
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), quiet = async () => { do await pause(120); while (!dead && (performance.now() - stirred < 500 || coming || pass.on || document.hidden)); if (dead) throw new Error('gone') }
+    const ready = () => warmBack(id, quiet).catch(() => {})
+    const settled = coming ? 900 : 2200
+    pass.shown.then(() => pause(settled)).then(ready)
 
     // the cover comes in: the logo out of a blur, like in the opportunities, then the words and the number.
     // From the opportunities they are there already: the way in has brought them.
@@ -224,8 +243,10 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
         .from(count.current, { textContent: 0, duration: 1.3, ease: 'power2.out', snap: { textContent: 1 } }, 0.9)
     }, el)
     return () => {
+      dead = true
       cancelAnimationFrame(raf)
       clearTimeout(idle)
+      clearTimeout(again)
       ctx.revert()
       if (!j.lens?.kept) j.lens?.dispose() // the one of the way in stays for the next time
       io.kill()
@@ -257,11 +278,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
           <Free free={free} count={count} />
           {STEPS.map(([a, b], i) => (
             <article key={a} id={`step-${i}`} className="pointer-events-none invisible absolute text-ink will-change-transform">
-              {/* a thin line for every step, the one of this step is drawn while its words appear */}
-              <p className="flex items-center gap-4 font-display text-[1.2rem] font-[500] leading-tight md:text-[1.45rem]">
-                Step {i + 1} of {STEPS.length}
-                <span aria-hidden="true" className="flex gap-1.5">{STEPS.map((s, k) => <span key={s[0]} className="h-0.5 w-5 rounded-full bg-ink/20 md:w-6">{k <= i && <span className={`block h-full origin-left rounded-full bg-ink ${k === i ? 'draws' : ''}`} />}</span>)}</span>
-              </p>
+              <p className="font-display text-[1.2rem] font-[500] leading-tight md:text-[1.45rem]">Step {i + 1} of {STEPS.length}</p>
               <h2 className="mt-2.5 text-[clamp(2.2rem,min(5.1vw,10.5svh),5.2rem)] md:portrait:text-[3.6rem] max-md:[@media(max-height:620px)]:text-[1.9rem]">{halves(a).map((l) => <span className="mask" key={l}><span>{l}</span></span>)}</h2>
               <p className="mt-3 max-w-[27rem] text-[1.05rem] text-ink/85 md:mt-5 md:text-[1.2rem] md:portrait:text-[1.4rem]"><Words>{b}</Words></p>
             </article>
