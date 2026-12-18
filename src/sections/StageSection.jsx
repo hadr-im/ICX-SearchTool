@@ -5,6 +5,7 @@ import { drift, told, where } from '../stage/trail.js'
 import { HERO, BENEFITS, COMMITTEE } from '../content.js'
 import { HeroText, Places } from './Hero.jsx'
 import TrailText, { HomeText } from './TrailText.jsx'
+import Skip from './Skip.jsx'
 
 const CAP = 1.6 // screens per second, the top speed of the film
 const AHEAD = 0.3, CALM = 0.2 // how far ahead one scroll gesture can jump, in screens. CALM: while a ring fills, so it is always seen
@@ -15,10 +16,11 @@ const out = (t) => 1 - Math.pow(1 - t, 3)
 const find = (k, i) => SEGS.find((s) => s.k === k && s.i === i)
 const holds = (p) => SEGS.find((s) => s.k === 'hold' && p >= s.a && p <= s.b)
 const RISE = find('rise', 0), HOME = SEGS.find((s) => s.k === 'home'), ALL = [0, ...STOPS, SEGS.total]
+const INKED = BENEFITS.flatMap((b, i) => (b.ink ? [[find(i ? 'leg' : 'rise', i), find('leg', i + 1)]] : [])) // the stops with dark words
 let played = false
 
 export default function StageSection({ onReady }) {
-  const root = useRef(), cv = useRef(), heroUi = useRef(), st = useRef()
+  const root = useRef(), cv = useRef(), heroUi = useRef(), st = useRef(), skip = useRef()
   const [to] = useState(() => back.to) // the place of a visitor who returns to this tab
   const [cur, setCur] = useState(to?.place || 0)
   const [intro, setIntro] = useState(() => !played && !reduced() && !location.hash && !to)
@@ -33,7 +35,7 @@ export default function StageSection({ onReady }) {
 
   useEffect(() => {
     const still = reduced(), el = root.current, s = (st.current = new Stage(cv.current, intro))
-    let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
+    let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0
     const touch = matchMedia('(pointer: coarse)').matches
     s.still = still
     played = true
@@ -101,6 +103,20 @@ export default function StageSection({ onReady }) {
       if (to !== undefined) toY(y(to), { duration: Math.min(2, 0.4 + Math.abs(to - t) * 0.8) })
     }
 
+    // The skip button, shown on the trail: straight to the committee, the end of the film, without running through the stops.
+    // leap: the same for a jump from outside (Back, Forward), the film goes straight to the new place.
+    const leap = () => { jump = true; clearTimeout(idle); from = null }
+    scroll.leap = leap
+    const toEnd = (e) => {
+      s.load(COMMITTEE.photo)
+      s.load(COMMITTEE.photo, true)
+      leap()
+      toY(y(SEGS.total), { immediate: true })
+      // from the keyboard, the words of the committee are next
+      if (!e.detail) requestAnimationFrame(() => requestAnimationFrame(() => us.focus({ preventScroll: true })))
+    }
+    skip.current.addEventListener('click', toEnd)
+
     if (to) {
       s.hero.cur = to.place
       p = to.p
@@ -132,6 +148,10 @@ export default function StageSection({ onReady }) {
     place()
     const set = (n, o, dy) => { n.style.opacity = o; n.style.transform = `translate3d(0,${dy}px,0)` }
     const words = (p) => {
+      const trail = p > RISE.a + 0.3 && p < HOME.a + 0.5 // the skip button: on the map, until the committee comes
+      if (skip.on !== trail) { skip.on = trail; skip.current.dataset.on = trail ? '1' : '' }
+      const dark = !INKED.some(([a, b]) => p > a.a + 0.4 && p < b.a + 0.35) // white like the words of the stop, dark blue where those are
+      if (skip.dark !== dark) { skip.dark = dark; skip.current.dataset.dark = dark ? '1' : '' }
       const gone = seg(p, RISE.a, RISE.a + 0.24)
       heroUi.current.style.opacity = 1 - gone
       heroUi.current.style.visibility = gone >= 1 ? 'hidden' : 'visible'
@@ -203,8 +223,9 @@ export default function StageSection({ onReady }) {
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       if (last && seen && !document.hidden) s.pace(dt * 1000)
       last = now
-      if (!seen || document.hidden) { off ||= !seen; last = 0; return }
-      if (off) { off = false; p = target(); shown = lastP = -1 } // back from another section: straight to this place, without running through the film
+      s.asleep = !seen
+      if (!seen || document.hidden) { if (!seen && !off) spot.p = target(); off ||= !seen; last = 0; return } // spot: past the film, its end
+      if (off || jump) { off = jump = false; p = target(); shown = lastP = -1 } // back from another section, or a jump: straight to this place, without running through the film
       leave()
       const t = mode === 'intro' ? film(now, dt) : null, want = target()
       if (still) p = ALL.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a))
@@ -250,9 +271,12 @@ export default function StageSection({ onReady }) {
     return () => {
       cancelAnimationFrame(raf)
       clearTimeout(idle)
+      s.asleep = true
       s.lens?.dispose()
       io.kill()
       scroll.guard = null
+      if (scroll.leap === leap) scroll.leap = null
+      skip.current?.removeEventListener('click', toEnd)
       hears.forEach(([n, f]) => removeEventListener(n, f))
       document.removeEventListener('visibilitychange', awake)
       removeEventListener('keydown', key)
@@ -295,6 +319,8 @@ export default function StageSection({ onReady }) {
           </div>
           <TrailText />
           <HomeText />
+          {/* bottom right, or in the middle of a phone, under the words and the road */}
+          <Skip ref={skip} label="Skip to the end" name="Skip to the end of the trail" className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 wide:bottom-7 wide:left-auto wide:right-8 wide:translate-x-0" />
         </div>
       </div>
     </section>

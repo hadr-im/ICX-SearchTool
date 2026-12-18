@@ -46,9 +46,19 @@
 .sink { transform-origin: 50% 100%; background: linear-gradient(to top, rgb(7 24 43) 14%, rgb(7 24 43 / 0.9) 28%, rgb(7 24 43 / 0.7) 43%, rgb(7 24 43 / 0.42) 60%, rgb(7 24 43 / 0.17) 78%, rgb(7 24 43 / 0.04) 92%, transparent); }
 /* the programmes: --turn opens the mark from its tail at the bottom, clockwise */
 .mark { mask-image: conic-gradient(from 180deg, #000 var(--turn, 360deg), transparent calc(var(--turn, 360deg) + 40deg)); } .mark.done { mask-image: none; }
+/* the photo behind the lenses: it comes in a little closer while it fades in */
+.backdrop { opacity: 0; transform: scale(1.06); transition: opacity 1100ms ease, transform 1600ms var(--ease-out); }
+.backdrop.on { opacity: 1; transform: none; }
+.backdrop .soft { filter: blur(10px); transform: scale(1.08); }
+.backdrop .sharp { mask-image: radial-gradient(ellipse 46% 52% at 50% 52%, #000 25%, transparent 100%); }
+.backdrop-shade { background: linear-gradient(var(--color-ink), rgb(7 24 43 / 0.55) 24%, rgb(7 24 43 / 0.42) 55%, rgb(7 24 43 / 0.75) 88%, var(--color-ink)), radial-gradient(ellipse 75% 70% at 50% 52%, transparent 30%, rgb(7 24 43 / 0.7)); }
 .opp .veil, .opp .glass img { transition: transform 1000ms var(--ease-out), opacity 700ms ease; }
-.more { color: var(--c); text-underline-offset: 0.35em; text-decoration-thickness: 1.5px; } .opp:focus-visible .more { text-decoration-line: underline; }
-@media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } .opp:hover .more { text-decoration-line: underline; } }
+@media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } }
 html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; }
+/* programme pages */
+.programme { background: var(--color-ink); }
+/* A card lifts and takes the colour of its programme */
+.opening { transition: transform 300ms var(--ease-out), box-shadow 300ms ease; }
+@media (hover: hover) and (pointer: fine) { .opening:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent), 0 18px 40px -18px rgb(0 0 0 / 0.6); } }
 @keyframes page-in { from { opacity: 0; } } .page-in { animation: page-in 450ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } .backdrop { transform: none; transition-property: opacity; } }

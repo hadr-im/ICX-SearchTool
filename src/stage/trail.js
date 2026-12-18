@@ -69,19 +69,19 @@ export function camera(s, p) {
 export const drift = (s, p, i) => s.map.nodes[i + 1].y - s.map.mid + s.map.v / 2 - camera(s, p).fy
 
 // Where a photo lies when it fills a circle
-function fit(s, shot, x, y, r) {
+export function fit(s, shot, x, y, r) {
   const q = s.ratio(shot[0]), w = Math.max(2 * r, 2 * r * q) * shot[3], h = w / q
   return [x - r + clamp(r - (shot[1] + s.mx * 0.012) * w, 2 * r - w, 0), y - r + clamp(r - (shot[2] + s.my * 0.012) * h, 2 * r - h, 0), w, h]
 }
-const round = (s, shot, x, y, r) => s.picture(shot[0], fit(s, shot, x, y, r))
-const PLAIN = { frame: 0, glass: 0, shade: 0 } // on the map a photo is just a photo, without the frame and the vignette of the hero
+export const round = (s, shot, x, y, r) => s.picture(shot[0], fit(s, shot, x, y, r))
+export const PLAIN = { frame: 0, glass: 0, shade: 0 } // on the map a photo is just a photo, without the frame and the vignette of the hero
 // A dark rim for a photo, with a flat shadow like everything else on the map
-function seat(g, x, y, r, rim) {
+export function seat(g, x, y, r, rim) {
   for (const [d, c] of [[rim, 'rgba(7,24,43,.2)'], [0, INK]]) { g.fillStyle = c; g.beginPath(); g.arc(x + d * 0.6, y + d * 0.8, r + rim, 0, TAU); g.fill() }
 }
-// The ring in the rim, in the colour of stop n. full: how much of this stop has been seen, 0 to 1. It lights up once when it closes.
-function ring(s, n, x, y, r, rim, full, now, alpha = 1, closed = -9) {
-  const { g } = s, color = RING[n], w = rim * 0.38, R = r + rim * 0.5, a = -TAU / 4, b = a + TAU * full, age = (now - closed) / 0.8
+// The ring in the rim, in the colour of a stop. full: how much of this stop has been seen, 0 to 1. It lights up once when it closes.
+export function ring(s, color, x, y, r, rim, full, now, alpha = 1, closed = -9) {
+  const { g } = s, w = rim * 0.38, R = r + rim * 0.5, a = -TAU / 4, b = a + TAU * full, age = (now - closed) / 0.8
   if (alpha <= 0 || R < 8) return
   const arc = (from, to, c, width = w, q = R) => { g.strokeStyle = c; g.lineWidth = width; g.beginPath(); g.arc(x, y, q, from, to); g.stroke() }
   g.save()
@@ -140,7 +140,7 @@ export function trail(s, p, now) {
     b.shots.forEach((_, j) => { // the ring of the second photo starts empty, while the first one fades
       const full = clamp(seen - j), id = n + '.' + j
       if (full < 1) s.closed[id] = null; else s.closed[id] ??= now
-      if (!j || seen > 1) ring(s, n, x, y, r, rim * size, full, now, !j && b.shots[1] ? 1 - seg(seen, 1, 1.16) : 1, s.closed[id])
+      if (!j || seen > 1) ring(s, RING[n], x, y, r, rim * size, full, now, !j && b.shots[1] ? 1 - seg(seen, 1, 1.16) : 1, s.closed[id])
     })
   })
 
@@ -150,7 +150,7 @@ export function trail(s, p, now) {
 }
 
 // Puffs of dust stay behind on the road, grow and fade
-function dust(g, m, done, power) {
+export function dust(g, m, done, power) {
   const step = 26 * m.u
   for (let n = 0; n < 7; n++) {
     const at = (Math.floor(done / step) - n) * step, age = (done - at) / (7 * step), q = along(m, at - 34 * m.u), side = (Math.round(at / step) % 2 ? 1 : -1) * mix(5, 17, age) * m.u
@@ -166,8 +166,9 @@ const heroAt = (s, now) => { const i = s.hero.cur, h = HERO[i]; return { key: h.
 const homeAt = (s) => ({ key: COMMITTEE.photo, f: s.homeShot.f, rect: s.homeRect(), at: s.home, floor: s.home.floor })
 // floor: the lens stands at the side, so the photo waits at its place until its surroundings are almost gone, or it would not reach the other edge.
 // Between the whole screen (u = 0) and a round photo on the map (u = 1): its soft surroundings draw in, and its frame goes
-function lift(s, u, now, x, y, r, rim, { key, f, rect: [X, Y, w, q], at, floor }) {
+// mood: { glass, foot, night } to soften the blur, the floor and its colour, for a page with a look of its own; span and glint draw its frame in
+export function lift(s, u, now, x, y, r, rim, { key, f, rect: [X, Y, w, q], at, floor, mood = {} }) {
   const close = ease(seg(u, floor ? 0.18 : 0.04, 0.3)), k = r / at.r, big = floor ? [X, Y, w, q] : [x + (X - at.x) * k, y + (Y - at.y) * k, w * k, q * k], small = fit(s, [key, ...f, 1.1], x, y, r), edge = Math.exp(mix(Math.log(Math.hypot(s.W, s.H) * 2.2), Math.log(r * 1.02), ease(seg(u, 0, 0.3))))
   seat(s.g, x, y, Math.max(r, u < 0.3 ? edge * 0.975 : 0), mix(edge * 0.045, rim, ease(seg(u, 0.05, 0.3))))
-  s.drawLens(s.picture(key, big.map((v, n) => mix(v, small[n], close))), null, { x, y, r, r0: r, edge: u < 0.3 ? edge : 0, hem: 1 - 2.5 / edge, open: 1 - close, foot: 1 - (floor ? seg(u, 0.13, 0.24) : seg(u, 0, 0.12)), ...(floor && { floor }), shade: 0, ...s.motion(now), glass: 1 - close, frame: 1 - seg(u, 0.03, 0.2) })
+  s.drawLens(s.picture(key, big.map((v, n) => mix(v, small[n], close))), null, { x, y, r, r0: r, edge: u < 0.3 ? edge : 0, hem: 1 - 2.5 / edge, open: 1 - close, foot: (1 - (floor ? seg(u, 0.13, 0.24) : seg(u, 0, 0.12))) * (mood.foot ?? 1), ...(floor && { floor }), ...(mood.night && { night: mood.night }), shade: 0, ...s.motion(now), ...(mood.span != null && { span: mood.span, glint: mood.glint }), glass: (1 - close) * (mood.glass ?? 1), frame: 1 - seg(u, 0.03, 0.2) })
 }

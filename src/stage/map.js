@@ -167,6 +167,9 @@ function crossing(m) {
   rail.train = (t) => (t - a) / (b - a)
 }
 
+// Where the words of the skip button stand on the screen, [left, top, right, bottom]: the maps draw nothing there
+export const skipAt = (W, v, tall) => (tall ? [W / 2 - 112, v - 66, W / 2 + 112, v - 10] : [W - 272, v - 78, W - 20, v - 22])
+
 // Every picture tries a few random places until it finds a free one. The text, the photos and the road stay clear.
 function scatter(m) {
   const { W, v, u, tall, wide, R, mid, nodes } = m, roll = dice(11), items = (m.items = []), keep = [], thin = [m.pts[0]]
@@ -174,6 +177,8 @@ function scatter(m) {
   const half = v < 480 ? 0.36 : v < 720 ? 0.27 : 0.22 // half of the height of the text on a wide screen
   const foot = (i) => v * (BENEFITS[i - 1]?.list && v < 700 ? 0.42 : 0.34) // how far the text goes below the photo on a phone
   const text = nodes.slice(1, -1).map((o, i) => (tall ? [-W, o.y + R + wide / 2 - 4, W * 2, o.y + R + foot(i + 1)] : o.side > 0 ? [o.x + o.R, o.y - v * half, W * 1.02, o.y + v * half] : [-W * 0.02, o.y - v * half, o.x - o.R, o.y + v * half]))
+  const s0 = skipAt(W, v, tall)
+  for (const o of nodes.slice(1, -1)) text.push([s0[0], s0[1] - mid + o.y, s0[2], s0[3] - mid + o.y])
   const clear = (x, y, q, h = q) => !text.some((t) => x + q > t[0] && x - q < t[2] && y + h > t[1] && y - h < t[3]) && !nodes.some((o) => Math.hypot(Math.max(0, Math.abs(x - o.x) - q + h), y - o.y) < o.r * 1.1 + h)
   const onRail = (x, y, q) => Math.abs(y - m.rail.y - (x - W / 2) * m.rail.slope) < q + 16 * u
   const onRoad = (x, y, q) => thin.some(([a, b]) => Math.abs(b - y) < q + wide && Math.hypot(a - x, b - y) < q * 0.96 + wide / 2 + 6 * u)
@@ -188,8 +193,9 @@ function scatter(m) {
   const turn = (kind) => (kind === 'palm' ? roll() * TAU : STRAIGHT.includes(kind) ? mix(-0.14, 0.14, roll()) : mix(-0.4, 0.4, roll()))
   // the Ribat and the theatre stand where they can be seen from their stop, below the text
   const low = (zone, kind, x, s, y) => { const o = nodes[zone], size = s * u; items.push({ kind, look: 0, x: x * W, y: o.y + y, q: room(kind) * size * 0.9, s: size, a: -0.06, t: 0, zone }); keep.push({ x: x * W + (kind === 'fort' ? 50 * size : 0), y: o.y + y - 120 * size, q: 60 * size }) } // room for the flag, and for the beams of light
-  low(4, 'fort', tall ? 0.42 : 0.15, tall ? 0.84 : 0.82, tall ? R + v * 0.34 + 130 * u : v * 0.475)
-  low(6, 'theatre', tall ? 0.25 : 0.17, tall ? 1.05 : 0.95, tall ? R + v * 0.34 + 150 * u : v * 0.425)
+  const above = (half) => v - mid - 68 - half * u // on a phone they end above the words of the skip button
+  low(4, 'fort', tall ? 0.42 : 0.15, tall ? 0.74 : 0.82, tall ? Math.min(R + v * 0.34 + 130 * u, above(74)) : v * 0.475)
+  low(6, 'theatre', tall ? 0.25 : 0.17, tall ? 0.9 : 0.95, tall ? Math.min(R + v * 0.34 + 150 * u, above(84)) : v * 0.425)
   // a boat sails around its place, so the whole round has to be free
   const round = (x, y, q) => {
     const k = { x, y, a: Math.PI / 2 + mix(-0.5, 0.5, roll()), rx: mix(26, 84, roll()) * u, t: roll() * TAU }
@@ -314,7 +320,7 @@ export function along({ pts }, d) {
 }
 
 // A picture, drawn the first time it is needed. `prepare` draws them all ahead of time, with a pause after each.
-const draft = (m, kind, look, dpr) => (m.pics[kind + look] ??= picture(kind, look, Math.min(2, dpr * m.u * 1.2)))
+export const draft = (m, kind, look, dpr) => (m.pics[kind + look] ??= picture(kind, look, Math.min(2, dpr * m.u * 1.2)))
 export async function prepare(m, dpr, pause) {
   const layers = (kind) => LAYERS[kind]?.map((l) => l[0]) || [kind], all = new Set(['cloud0', 'shade0', 'beam0', 'halo0', ...['neon', 'body'].flatMap((k) => Array.from({ length: looks(k) }, (_, i) => k + (i + 1))), ...Array.from({ length: looks('car') }, (_, i) => 'car' + (i + 1)), ...LAND.map((_, i) => 'patch' + (i + 1))])
   for (const k of m.items) if (k.kind === 'tractor') all.add('field3'); else if (k.kind !== 'flock') for (const kind of layers(k.kind)) all.add(kind + (looks(kind) ? k.look : 0))
@@ -322,7 +328,7 @@ export async function prepare(m, dpr, pause) {
 }
 
 // What does not move is kept as a picture while the camera stands still, so a stop costs little. paint(ctx) draws it. key: what else it depends on
-function keep(m, g, name, key, paint) {
+export function keep(m, g, name, key, paint) {
   const t = g.getTransform(), { width, height } = g.canvas, id = [t.a, t.b, t.c, t.d, t.e, t.f, width, key].join(), k = ((m.kept ??= {})[name] ??= {})
   if (k.id !== id) {
     if (k.last !== id) { k.last = id; return paint(g) } // the camera may still be moving

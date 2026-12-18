@@ -6,6 +6,7 @@
 // The looks of the frame. arc: thickness, line: the hairline outside, marks: strength of the marks, long: their length, gap: dark band between the photo and the arc, dark: how dark the surroundings get
 const LOOK = { arc: 0.0062, line: 0.8, marks: 0.5, long: 0.042, gap: 0, dark: 0.5 }
 const KEEP = 14 // photos kept on the graphics card
+const NIGHT = [0.008, 0.035, 0.066] // the night blue of the site
 
 const VERT = `#version 300 es
 in vec2 at; void main() { gl_Position = vec4(at, 0.0, 1.0); }`
@@ -17,11 +18,11 @@ uniform vec4 rA, rB;      // where each photo lies on the screen, in pixels
 uniform vec2 uSize, uC, texA, texB;
 uniform float uDpr, uR, uR0, uM, uDir, uTwist, uEdge, uSoft, uFoot, uFloor, uGlass, uHas, uOpen, uFrame, uSpan, uRot, uGlint, uBare, uDive;
 uniform float uShade, uHem;
+uniform vec3 uNight;      // the colour the floor and the top darken to
 uniform float uArc, uLine, uMarks, uLong, uGap, uDark;
 out vec4 color;
 
 const float PI = 3.14159265;
-const vec3 NIGHT = vec3(0.008, 0.035, 0.066);
 
 float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float ease(float t) { t = clamp(t, 0.0, 1.0); return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
@@ -110,8 +111,8 @@ void main() {
   // the floor of the page, where the thumbnails sit, and a little shade under the menu
   if (uFoot > 0.0) {
     float y = smoothstep(uFloor - uR0 * 0.85, uFloor, p.y);
-    col.rgb = mix(col.rgb, NIGHT * col.a, y * 0.9 * uFoot);
-    col.rgb = mix(col.rgb, NIGHT * col.a, 0.22 * smoothstep(uSize.y * 0.2, 0.0, p.y) * uFoot);
+    col.rgb = mix(col.rgb, uNight * col.a, y * 0.9 * uFoot);
+    col.rgb = mix(col.rgb, uNight * col.a, 0.22 * smoothstep(uSize.y * 0.2, 0.0, p.y) * uFoot);
   }
   if (uFrame > 0.0) col = frame(col, v, d);
   col.rgb += (noise(gl_FragCoord.xy + 17.0) - 0.5) / 255.0 * col.a;
@@ -191,8 +192,8 @@ export class Lens {
   // Draws into the 2D context g. a, b: { key, image, rect }. m: 0 shows a, 1 shows b.
   // edge: how far the picture around the lens reaches, 0 for the lens alone. foot: the dark floor under the thumbnails, darkest from `floor` down. twist: 1 brings the photo closer, for a lens that arrives or leaves. dive: how much closer the old photo gets while it fades.
   // hem: where the picture around the lens starts to fade, as a part of edge. shade: the shadow of a closed lens.
-  // open: 1 lets the top and bottom melt into the picture. frame: strength of the gold. span: length of the arcs. Without a, only the frame is drawn.
-  draw(g, { a, b = null, x, y, r, r0 = r, m = 0, dir = 1, twist = 0, edge = 0, soft = 0, foot = 0, floor = this.H, glass = 1, open = 0, frame = 1, span = 1, dive = 0.06, look = LOOK, rot = 0, glint = -9, shade = 1, hem = 0.5 }) {
+  // night: the colour of the floor, as [r, g, b] from 0 to 1. open: 1 lets the top and bottom melt into the picture. frame: strength of the gold. span: length of the arcs. Without a, only the frame is drawn.
+  draw(g, { a, b = null, x, y, r, r0 = r, m = 0, dir = 1, twist = 0, edge = 0, soft = 0, foot = 0, floor = this.H, glass = 1, open = 0, frame = 1, span = 1, dive = 0.06, look = LOOK, rot = 0, glint = -9, shade = 1, hem = 0.5, night = NIGHT }) {
     const { gl, u, W, H, dpr } = this
     if (a) for (const [i, s, rect, tex] of [[0, a, 'rA', 'texA'], [1, b || a, 'rB', 'texB']]) {
       const t = s && this.photo(s.key, s.image)
@@ -204,6 +205,7 @@ export class Lens {
     }
     gl.uniform2f(u.uSize, W, H)
     gl.uniform2f(u.uC, x, y)
+    gl.uniform3f(u.uNight, ...night)
     for (const [k, v] of Object.entries({ uDpr: dpr, uR: r, uR0: r0, uM: b ? m : 0, uDir: dir, uTwist: twist, uEdge: edge, uSoft: soft, uFoot: foot, uFloor: floor, uGlass: glass, uHas: b ? 1 : 0, uOpen: open, uFrame: frame, uSpan: span, uRot: rot, uGlint: glint, uBare: a ? 0 : 1, uDive: dive, uShade: shade, uHem: hem, uArc: look.arc, uLine: look.line, uMarks: look.marks, uLong: look.long, uGap: look.gap, uDark: look.dark })) gl.uniform1f(u[k], v)
     // only the part of the screen that changes
     const q = edge > 0 ? edge : r * 1.4, x0 = Math.max(0, Math.floor((x - q) * dpr)), y0 = Math.max(0, Math.floor((y - q) * dpr))

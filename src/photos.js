@@ -46,6 +46,11 @@ export const PHOTOS = {
   coast: { ...C('Sousse, Tunisia (17207325001).jpg', 'Aleem Yousaf', 'CC BY-SA 2.0'), alt: 'The shadow of a plane on turquoise water off the coast', r: 4 / 3, fx: 0.5, fy: 0.7, max: true },
   marina: { ...C("Marina du port El Kantaoui, Tunisie 2013.jpg", "Habib M'henni", 'CC BY-SA 3.0'), alt: 'Boats in the marina of Port El Kantaoui', r: 1.549, fx: 0.35, fy: 0.6 },
   dusk: { ...C('Port El Kantaoui - panoramio (33).jpg', 'Jorge Franganillo', 'CC BY 3.0'), alt: 'Café terraces at Port El Kantaoui at dusk', r: 1.5, fx: 0.4, fy: 0.6, max: true },
+  beacon: { ...C('Port ElKantaoui-Sousse.jpg', 'Houss 1993', 'CC BY-SA 3.0'), alt: 'The harbour entrance of Port El Kantaoui and its two small lighthouses at dusk', r: 4 / 3, fx: 0.5, fy: 0.6, max: true },
+  fondouk: { ...C('Fondouk Daoui - actuellement musée Koubba 01.JPG', 'Fehmi bouguezzi', 'CC BY-SA 4.0'), alt: 'An open wooden door in a stone arch at Fondouk Daoui, in the medina', r: 4 / 3, fx: 0.58, fy: 0.55 },
+  // the steps of the programme pages: they show the step itself, not Sousse
+  notes: { ...C('Left-handed writing with wristwatch.jpg', 'Alejandro Escamilla', 'CC0'), alt: 'A hand writing in a notebook beside a laptop', r: 1.5, fx: 0.5, fy: 0.5 },
+  suitcase: { ...C('At the Gdansk airport (Unsplash).jpg', 'Michał Parzuchowski', 'CC0'), alt: 'A suitcase standing in an airport terminal', r: 1.5, fx: 0.68, fy: 0.55 },
 }
 const STEPS = [320, 960, 1280, 1920, 3840]
 export const src = (k, w) => { const p = PHOTOS[k], s = STEPS.find((x) => x >= w) || 3840

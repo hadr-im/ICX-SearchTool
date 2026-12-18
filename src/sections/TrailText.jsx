@@ -27,7 +27,7 @@ export default function TrailText() {
 // Who we are, over the photo at the end of the road
 export function HomeText() {
   return (
-    <article id="committee" className="pointer-events-none invisible absolute inset-0">
+    <article id="committee" tabIndex={-1} className="pointer-events-none invisible absolute inset-0 outline-none">
       <div className="veil absolute inset-0 bg-gradient-to-t from-ink from-[10%] via-ink/70 via-[44%] to-transparent to-[64%] wide:bg-gradient-to-r wide:from-ink/80 wide:from-0% wide:via-ink/55 wide:via-[36%] wide:to-transparent wide:to-[60%]" />
       <div className="say absolute inset-x-5 bottom-[max(1.4rem,4svh)] [text-shadow:0_1px_22px_rgb(2_11_21/0.75)] wide:inset-x-auto wide:bottom-auto wide:left-10 wide:top-[53svh] wide:[@media(max-height:460px)]:top-[58svh] wide:w-[min(39vw,41rem)] wide:-translate-y-1/2">
         {/* the logo is as tall as the two lines beside it */}

@@ -43,7 +43,8 @@ export class Stage {
     if (this.rested) return
     this.rested = true
     this.release()
-    const pause = (ms = 60) => new Promise((r) => setTimeout(r, ms))
+    // asleep: the film is off the screen. Opening its photos then would only disturb what is on it.
+    const pause = async (ms = 60) => { do await new Promise((r) => setTimeout(r, ms)); while (this.asleep) }
     await prepare(this.map, this.dpr, () => pause(12))
     for (const k of new Set([...HERO.map((h) => h.photo), ...BENEFITS.flatMap((b) => b.shots.map((x) => x[0]))])) { await this.load(k); await pause() }
     for (const h of HERO) { await this.load(h.photo, true); await pause() }

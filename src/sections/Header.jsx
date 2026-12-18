@@ -17,12 +17,12 @@ export function Bar({ nav, home }) {
 }
 
 // Steps aside while you read down the page, comes back as soon as you scroll up
-export default function Header({ nav, show }) {
+export default function Header({ nav, show, film: name = 'top' }) {
   const ref = useRef()
   useEffect(() => {
     let y = scrollY
     const onScroll = () => {
-      const n = scrollY, film = document.getElementById('top'), end = film ? film.offsetHeight - innerHeight : 0, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - innerHeight * 0.5
+      const n = scrollY, film = document.getElementById(name), end = film ? film.offsetHeight - innerHeight : 0, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - innerHeight * 0.5
       if (Math.abs(n - y) < 6) return
       ref.current.dataset.away = past && n > y ? '1' : ''
       ref.current.dataset.solid = past || trail ? '1' : '' // the map is bright and the logo is white: a soft shade comes from the top, like the one of the hero
@@ -30,9 +30,9 @@ export default function Header({ nav, show }) {
     }
     addEventListener('scroll', onScroll, { passive: true })
     return () => removeEventListener('scroll', onScroll)
-  }, [])
+  }, [name])
   return (
-    <header ref={ref} style={{ opacity: show ? 1 : 0, visibility: show ? 'visible' : 'hidden' }} className="fixed inset-x-0 top-0 z-40 text-white transition-[transform,opacity] duration-300 ease-(--ease-out) focus-within:!translate-y-0 data-[away='1']:-translate-y-[calc(100%+4rem)] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-16 before:-z-1 before:bg-[linear-gradient(rgb(7_24_43/0.92),rgb(7_24_43/0.78)_30%,rgb(7_24_43/0.38)_62%,transparent)] before:opacity-0 before:transition-opacity before:duration-500 before:content-[''] data-[solid='1']:before:opacity-100">
+    <header ref={ref} style={{ opacity: show ? 1 : 0, visibility: show ? 'visible' : 'hidden' }} className="fixed inset-x-0 top-0 z-40 text-white transition-[transform,opacity] duration-300 ease-(--ease-out) focus-within:!translate-y-0 data-[away='1']:-translate-y-[calc(100%+4rem)] before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-bottom-9 before:-z-1 before:bg-[linear-gradient(rgb(7_24_43/0.78),rgb(7_24_43/0.6)_30%,rgb(7_24_43/0.26)_62%,transparent)] before:opacity-0 before:transition-opacity before:duration-500 before:content-[''] data-[solid='1']:before:opacity-100">
       <Bar nav={nav} home={(e) => nav(e, 'top')} />
     </header>
   )

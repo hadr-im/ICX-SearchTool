@@ -46,7 +46,6 @@ export function Places({ cur, pick }) {
         </div>
         <Arrow side={1} onClick={() => pick(cur + 1)} />
       </div>
-      <p className="mt-3 text-[1rem] text-white/85 wide:max-lg:hidden wide:absolute wide:bottom-0 wide:right-10 wide:mt-0">Scroll to take the road</p>
     </div>
   )
 }
