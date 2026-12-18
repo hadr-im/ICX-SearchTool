@@ -121,8 +121,32 @@ export class Stage {
     return [clamp(h.x - f[0] * w - this.mx * 14, W - w, 0), clamp(h.y - f[1] * q - this.my * 10, H - q, 0), w, q]
   }
   drawHome(now) {
-    const { x, y, r, floor } = this.home
-    this.drawLens(this.picture(COMMITTEE.photo, this.homeRect()), null, { x, y, r, r0: r, edge: 1e5, foot: 1, floor, open: 1, ...this.motion(now) })
+    const { x, y, r, floor } = this.home, k = COMMITTEE.photo, look = { x, y, r, r0: r, edge: 1e5, foot: 1, floor, open: 1 }
+    this.load(k) // a visitor who jumped past the trail comes back here without them
+    this.load(k, true)
+    const pic = this.picture(k, this.homeRect())
+    if (!this.resting(pic, look, now)) this.drawLens(pic, null, { ...look, ...this.motion(now) })
+  }
+  // While the photo stands still it is kept as a picture and only the gold frame is drawn again: its soft sides are heavy for a small graphics card
+  resting(pic, look, now) {
+    const { g, W, H, dpr, lens } = this
+    if (!pic || !lens || lens.lost) return false
+    const id = [W, H, dpr, look.x, look.y, look.r, look.floor, pic.image.width, ...pic.rect.map((v) => v.toFixed(2))].join(), s = (this.stood ??= {})
+    if (s.id !== id) { s.id = id; s.full = false; return false }
+    if (!s.full) {
+      s.cv ??= document.createElement('canvas')
+      s.cv.width = Math.round(W * dpr)
+      s.cv.height = Math.round(H * dpr)
+      this.g = s.cv.getContext('2d')
+      this.g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      this.drawLens(pic, null, { ...look, frame: 0 })
+      this.g = g
+      s.full = true
+    }
+    g.drawImage(s.cv, 0, 0, W, H)
+    lens.size(W, H, dpr)
+    lens.draw(g, { x: look.x, y: look.y, r: look.r, ...this.motion(now) })
+    return true
   }
 
   // A, B: shots of the hero, or pictures. o: see Lens.draw.

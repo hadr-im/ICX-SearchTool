@@ -44,16 +44,27 @@ export const PROGRAMMES = {
   'global-teacher': { name: 'Global Teacher', color: '#f48924', w: 683, photo: 'fondouk', f: [0.58, 0.55], line: 'Teach in a local school or language centre, and learn as much as your students do.', stay: '9 to 78 weeks', about: 'Global Teacher is an empowering international programme that connects passionate young educators aged 18–30 with teaching opportunities abroad. Through this experience, you’ll inspire students, share knowledge across cultures, and contribute to shaping future generations. Beyond the classroom, you’ll gain invaluable cross-cultural understanding, professional teaching experience, and personal growth. It’s more than just a teaching role.' },
 }
 // The open opportunities, in the shape of the committee's sheet (one row per opportunity, the same columns).
-// SAMPLE DATA, not real yet: the first three rows come from the sheet, the others mix their values. Replace them with the sheet before publishing.
-export const OPENINGS = [
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 5, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided' },
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 2, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Provided & Not Covered' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 4, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided' },
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided' },
+// SAMPLE DATA, not real yet: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
+// every filter finds something. The column `computer` was asked for by Selim, it is not in the rows of the sheet we have. Replace all of it with the sheet before publishing.
+const ROWS = [
+  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '' },
+  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '' },
+  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 5, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided', computer: '' },
+  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 2, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '2 meal(s)', transport: 'Provided & Not Covered', computer: 'Provided & Covered' },
+  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 4, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Provided & Covered', computer: 'Provided & Covered' },
+  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '1 meal(s)', transport: 'Not provided', computer: '' },
 ]
-export const STEPS = [['Choose an opportunity', 'Browse open roles on aiesec.org and filter by Tunisia.'], ['Apply and interview', 'You talk to the host and to us, so both sides know what to expect.'], ['Book your flight', 'Monastir airport is 20 km from Sousse. The Sahel Metro links the two.'], ['Land in Sousse', 'Our team helps you settle in and find your feet.']]
+// Global Talent and Global Teacher also say what they pay, and some of them last longer. All of it made up, like the rest of the last three rows.
+const JOBS = [
+  { salary: 600 }, { salary: 750 }, { salary: 900 },
+  { salary: 1000, project: 'Scale Up! [24 weeks]', end: '2027-11-15' }, { salary: 800, project: 'Fingerprint [12 weeks]', end: '2027-09-22' }, { salary: 650, project: 'Scale Up! [26 weeks]', end: '2027-11-29' },
+]
+const WORK = ROWS.map((o, i) => ({ ...o, ...JOBS[i] }))
+export const OPENINGS = { 'global-volunteer': ROWS, 'global-talent': WORK, 'global-teacher': WORK }
+// The filters Selim asked for. The salary is in dinars per month, a short term lasts up to 12 weeks (both confirmed by Selim, 18 December 2026).
+export const PROJECTS = ['Heartbeat', 'Global Classroom', 'Youth for Impact', 'Fingerprint', 'Happy Bus', 'Explorer', 'Raise Your Voice', 'On the Map', 'Skill Up', 'Equify', 'Green Leaders', 'Aquatica', 'Rooted', 'Scale Up', 'Myself My World']
+export const SALARY = { min: 600, max: 1000, step: 50, unit: 'TND' }, SHORT = 12
+export const STEPS = [['Choose an opportunity', 'Look through the open opportunities below and pick the one that fits you.'], ['Apply and interview', 'You talk to the host and to us, so both sides know what to expect.'], ['Book your flight', 'Monastir airport is 20 km from Sousse. The Sahel Metro links the two.'], ['Land in Sousse', 'Our team helps you settle in and find your feet.']]
 // The photos of the steps after the first, whose lens holds the photo of the programme, as [photo, focus x, focus y, zoom]: a hand writing
 // in a notebook beside a laptop and a suitcase in an airport terminal (both chosen by Selim: the steps show the step itself, not Sousse), and the shadow of a plane on the sea as it comes in to land. The last one stays behind the open opportunities.
 export const WAY = [['notes', 0.5, 0.5, 1.05], ['suitcase', 0.68, 0.55, 1.05], ['coast', 0.5, 0.62, 1.1]]

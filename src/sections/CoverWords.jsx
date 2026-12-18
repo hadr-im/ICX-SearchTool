@@ -25,7 +25,7 @@ export const Free = ({ free, count }) => (
     <span className="in relative grid size-full place-items-center rounded-full [text-shadow:0_2px_22px_rgb(0_0_0/0.5),0_1px_3px_rgb(0_0_0/0.3)]">
       <span>
         <span ref={count} className="count block font-display text-[calc(var(--r)*0.6)] font-[600] leading-[0.82]">{free}</span>
-        <span className="mt-[calc(var(--r)*0.05)] block text-[max(0.72rem,calc(var(--r)*0.095))] leading-tight text-white/90">places<br />available now</span>
+        <span className="mt-[calc(var(--r)*0.05)] block text-[max(0.72rem,calc(var(--r)*0.095))] leading-tight text-white/90">slots<br />available now</span>
       </span>
     </span>
   </a>

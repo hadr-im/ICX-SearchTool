@@ -17,7 +17,7 @@ export default function App() {
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])
-  useEffect(() => { history.scrollRestoration = 'manual'; const { to } = back; back.to = null; if (to) { if (page && to.y > 2) leap(to.y); else if (page) toY(0, { immediate: true }); return } if (page) { toY(0, { immediate: true }); return } const h = location.hash.slice(1); if (h) requestAnimationFrame(() => { ScrollTrigger.refresh(); const el = document.getElementById(h); el && toY(el.getBoundingClientRect().top + scrollY, { immediate: true }) }) }, [page])
+  useEffect(() => { history.scrollRestoration = 'manual'; const { to } = back; back.to = null; if (to) { if (page && to.y > 2) leap(to.y); else if (page) toY(0, { immediate: true }); return } if (page) { toY(0, { immediate: true }); return } const h = location.hash.slice(1); if (h) requestAnimationFrame(() => { ScrollTrigger.refresh(); const el = document.getElementById(h); el && leap(el.getBoundingClientRect().top + scrollY) }) }, [page])
   const nav = useCallback((e, id) => { e?.preventDefault(); if (read()) { before(); location.hash = id } else go(id) }, [])
   if (page) return <ProgrammePage key={page} id={page} nav={nav} />
   return (<><Header nav={nav} show={ready} /><main><StageSection onReady={() => setReady(true)} /><Opportunities /></main></>)

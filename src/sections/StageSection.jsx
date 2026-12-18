@@ -13,9 +13,10 @@ const STEP = 0.03 // a scroll this small is enough to go on to the next stop
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const seg = (t, a, b) => clamp((t - a) / (b - a))
 const out = (t) => 1 - Math.pow(1 - t, 3)
+const sm = (t) => t * t * (3 - 2 * t)
 const find = (k, i) => SEGS.find((s) => s.k === k && s.i === i)
-const holds = (p) => SEGS.find((s) => s.k === 'hold' && p >= s.a && p <= s.b)
-const RISE = find('rise', 0), HOME = SEGS.find((s) => s.k === 'home'), ALL = [0, ...STOPS, SEGS.total]
+const holds = (p) => SEGS.find((s) => (s.k === 'hold' || s.k === 'stay') && p >= s.a && p <= s.b)
+const RISE = find('rise', 0), [HOME, TELL, STAY, LEAVE] = ['home', 'tell', 'stay', 'leave'].map((k) => SEGS.find((s) => s.k === k)), ALL = [0, ...STOPS, SEGS.total]
 const INKED = BENEFITS.flatMap((b, i) => (b.ink ? [[find(i ? 'leg' : 'rise', i), find('leg', i + 1)]] : [])) // the stops with dark words
 let played = false
 
@@ -43,7 +44,7 @@ export default function StageSection({ onReady }) {
 
     // Where the words of the hero stand, for the intro: its count stands where the name of the place will appear
     const name = () => {
-      const top = cv.current.getBoundingClientRect().top, n = el.querySelector('[data-name]'), b = n?.getBoundingClientRect()
+      const top = cv.current.parentElement.getBoundingClientRect().top, n = el.querySelector('[data-name]'), b = n?.getBoundingClientRect()
       if (b?.height) { const size = parseFloat(getComputedStyle(n).fontSize); s.name = { size, y: b.top - top + b.height / 2 + size * 0.3 } }
       const h = el.querySelector('[data-title]')
       if (!h) return
@@ -64,7 +65,9 @@ export default function StageSection({ onReady }) {
     const target = () => clamp((scrollY - el.offsetTop) / len()) * SEGS.total
     const y = (v) => el.offsetTop + (v / SEGS.total) * len()
     const inside = () => scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
-    scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'swap'].includes(where(target()).k) ? CALM : AHEAD) : 0)
+    scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'swap', 'tell', 'stay'].includes(where(target()).k) ? CALM : AHEAD) : 0)
+
+    scroll.door = () => (p > SEGS.total - 0.02 ? el.offsetTop + len() : null) // the programmes are there
 
     // One scroll, one stop. A gesture that starts at a stop always goes on to the next one, however small it is,
     // and nobody is ever left between two stops: the move they started is finished, until the ring is full.
@@ -111,7 +114,7 @@ export default function StageSection({ onReady }) {
       s.load(COMMITTEE.photo)
       s.load(COMMITTEE.photo, true)
       leap()
-      toY(y(SEGS.total), { immediate: true })
+      toY(y((STAY.a + STAY.b) / 2), { immediate: true })
       // from the keyboard, the words of the committee are next
       if (!e.detail) requestAnimationFrame(() => requestAnimationFrame(() => us.focus({ preventScroll: true })))
     }
@@ -122,7 +125,7 @@ export default function StageSection({ onReady }) {
       p = to.p
       toY(p < SEGS.total ? y(p) : to.y, { immediate: true })
       // the photos of that place first, then everything appears at once
-      const { i, k } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : k === 'home' || k === 'tell' ? [COMMITTEE.photo] : BENEFITS[i].shots.map((x) => x[0])
+      const { i } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : p > HOME.a ? [COMMITTEE.photo] : BENEFITS[i].shots.map((x) => x[0])
       el.style.opacity = 0
       Promise.race([Promise.all(need.map((n) => s.load(n))), new Promise((r) => setTimeout(r, 2500))]).then(() => { el.style.opacity = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }) })
     }
@@ -148,6 +151,13 @@ export default function StageSection({ onReady }) {
     place()
     const set = (n, o, dy) => { n.style.opacity = o; n.style.transform = `translate3d(0,${dy}px,0)` }
     const words = (p) => {
+      // The end: the committee fades while its photo comes a little closer, and the programmes appear over it.
+      // late: on a phone the page can be past the end before the film is. Then they come anyway.
+      const late = clamp((scrollY - el.offsetTop - len()) / (innerHeight * 0.25)), end = Math.max(seg(p, LEAVE.a, LEAVE.b), late), bye = sm(seg(end, 0, 0.45))
+      scroll.next?.(end, p > HOME.b - 0.3)
+      ours.say.style.opacity = 1 - bye
+      ours.say.style.transform = bye && !still ? `translate3d(0,${bye * -28}px,0)` : 'none'
+      cv.current.style.transform = end && !still ? `scale(${1 + 0.07 * sm(end)})` : 'none'
       const trail = p > RISE.a + 0.3 && p < HOME.a + 0.5 // the skip button: on the map, until the committee comes
       if (skip.on !== trail) { skip.on = trail; skip.current.dataset.on = trail ? '1' : '' }
       const dark = !INKED.some(([a, b]) => p > a.a + 0.4 && p < b.a + 0.35) // white like the words of the stop, dark blue where those are
@@ -170,10 +180,10 @@ export default function StageSection({ onReady }) {
         say(q.second, seg(t, 1.2, 1.96))
       }
       // the committee: the words come when the camera is almost down
-      const here = p > HOME.a + 0.5
+      const here = p > HOME.a + 0.5 && bye < 1
       if (ours.on !== here) { ours.on = here; us.style.visibility = here ? 'visible' : 'hidden' }
-      if (!here) { sink.style.opacity = 0; return }
-      const t = seg(p, HOME.b - 0.2, SEGS.total)
+      if (!here) { if (bye < 1) sink.style.opacity = 0; return }
+      const t = seg(p, HOME.b - 0.2, TELL.b)
       ours.veil.style.opacity = sink.style.opacity = seg(p, HOME.b - 0.34, HOME.b)
       const come = out(seg(t, 0, 0.45))
       ours.logo.style.opacity = come
@@ -193,17 +203,6 @@ export default function StageSection({ onReady }) {
       })
     }
 
-    // After the committee the photo melts into the colour of the next section: the ink rises over it and it stays behind a little.
-    // At its lower edge it is always exactly that colour, so there is no line between the two.
-    let gone = -1
-    const leave = () => {
-      const h = cv.current.clientHeight, over = Math.max(0, Math.min(h, scrollY - el.offsetTop - el.offsetHeight + h))
-      if (over === gone) return
-      gone = over
-      sink.style.transform = `scaleY(${0.42 + 1.5 * Math.min(1, over / h / 0.85)})`
-      cv.current.style.transform = over && !still ? `translate3d(0,${over * 0.24}px,0)` : 'none'
-    }
-
     // ---------- frame ----------
     // The film starts on the first calm frame, so the work of loading the page never disturbs the first strokes
     const film = (now, dt) => {
@@ -221,12 +220,12 @@ export default function StageSection({ onReady }) {
     const frame = (n) => {
       raf = requestAnimationFrame(frame)
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
-      if (last && seen && !document.hidden) s.pace(dt * 1000)
+      const parked = p > LEAVE.a && lastP > LEAVE.a && !s.dirty // the photo of the committee stands still while it fades, and behind the programmes
+      if (last && seen && !document.hidden && !parked) s.pace(dt * 1000)
       last = now
-      s.asleep = !seen
-      if (!seen || document.hidden) { if (!seen && !off) spot.p = target(); off ||= !seen; last = 0; return } // spot: past the film, its end
+      s.asleep = !seen || parked
+      if (!seen || document.hidden) { if (!seen && !off) { spot.p = target(); scroll.next?.(1, true) } off ||= !seen; last = 0; return } // spot: past the film, its end
       if (off || jump) { off = jump = false; p = target(); shown = lastP = -1 } // back from another section, or a jump: straight to this place, without running through the film
-      leave()
       const t = mode === 'intro' ? film(now, dt) : null, want = target()
       if (still) p = ALL.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a))
       else {
@@ -239,7 +238,7 @@ export default function StageSection({ onReady }) {
       // at a stop the wind, the sea and the boats go on. On a phone 30 times a second, which is enough for them and spares the battery.
       const moving = p !== lastP || Math.abs(s.tx - s.mx) + Math.abs(s.ty - s.my) > 0.004
       const alive = !still && now - drawn > (touch ? 0.03 : 0)
-      if (mode === 'intro' || p < RISE.b || moving || s.dirty || alive) { s.dirty = false; drawn = now; s.render(now, t, p); lastP = p }
+      if (mode === 'intro' || p < RISE.b || (p > LEAVE.a && lastP > LEAVE.a ? s.dirty : moving || s.dirty || alive)) { s.dirty = false; drawn = now; s.render(now, t, p); lastP = p }
       if (p !== shown) { words(p); shown = p }
       spot.p = p
       spot.place = s.place
@@ -274,7 +273,7 @@ export default function StageSection({ onReady }) {
       s.asleep = true
       s.lens?.dispose()
       io.kill()
-      scroll.guard = null
+      scroll.guard = scroll.door = null
       if (scroll.leap === leap) scroll.leap = null
       skip.current?.removeEventListener('click', toEnd)
       hears.forEach(([n, f]) => removeEventListener(n, f))
@@ -308,7 +307,7 @@ export default function StageSection({ onReady }) {
     onPointerUp: (e) => { if (sw.current !== null && Math.abs(e.clientX - sw.current) > 45) pick(st.current.place + (e.clientX < sw.current ? 1 : -1)); sw.current = null },
   }
   return (
-    <section ref={root} id="top" className="relative bg-ink" style={{ height: `${Math.round((SEGS.total + 1) * 100)}svh` }} aria-label="Welcome to Sousse">
+    <section ref={root} id="top" data-tail={SEGS.total - STAY.a} className="relative bg-ink" style={{ height: `${Math.round((SEGS.total + 1) * 100)}svh` }} aria-label="Welcome to Sousse">
       <div className="sticky top-0 h-lvh overflow-hidden">
         <canvas ref={cv} aria-hidden="true" className="absolute inset-0 size-full" />
         <div aria-hidden="true" className="sink pointer-events-none absolute inset-0 opacity-0" />

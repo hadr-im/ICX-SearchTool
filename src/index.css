@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 /* the same split as Stage.tall: beside the lens, or above and below it */
 @custom-variant wide (@media (min-width: 768px) and (min-aspect-ratio: 85/100));
-@font-face { font-family: 'Alexandria V'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/alexandria/files/alexandria-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2018-201D, U+2026; }
+/* a laptop with a low window: the sidebar of the opportunities stays on the screen as a whole */
+@custom-variant low (@media (min-width: 1280px) and (max-height: 760px));
+@font-face { font-family: 'Alexandria V'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/alexandria/files/alexandria-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2013, U+2018-201D, U+2026, U+20AC; }
 @font-face { font-family: 'Alexandria V'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/alexandria/files/alexandria-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'El Messiri V'; font-weight: 400 700; font-display: swap; src: url('@fontsource-variable/el-messiri/files/el-messiri-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2018-201D; }
 @font-face { font-family: 'El Messiri V'; font-weight: 400 700; font-display: swap; src: url('@fontsource-variable/el-messiri/files/el-messiri-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; }
@@ -42,23 +44,56 @@
 @media (hover: hover) and (pointer: fine) { .arrow:hover { color: #ffe6a8; } .arrow:first-child:hover { transform: translateX(-4px); } .arrow:last-child:hover { transform: translateX(4px); } .place:hover img { filter: brightness(0.85); } .place[data-at='0']:hover img { filter: none; } .btn-white:hover { background: var(--color-sun); } .btn-line:hover { background: rgb(255 255 255 / 0.18); } .btn-door:hover { background: #ffe6a8; } }
 .lens-ring .arcs, .lens-ring .ticks { transform-origin: 50% 50%; transition: transform 900ms var(--ease-in-out); }
 .opp.near .arcs { transform: rotate(38deg); } .opp.near .ticks { transform: rotate(-64deg); }
-/* the end of the committee: the colour of the next section, let in without a visible beginning */
-.sink { transform-origin: 50% 100%; background: linear-gradient(to top, rgb(7 24 43) 14%, rgb(7 24 43 / 0.9) 28%, rgb(7 24 43 / 0.7) 43%, rgb(7 24 43 / 0.42) 60%, rgb(7 24 43 / 0.17) 78%, rgb(7 24 43 / 0.04) 92%, transparent); }
-/* the programmes: --turn opens the mark from its tail at the bottom, clockwise */
-.mark { mask-image: conic-gradient(from 180deg, #000 var(--turn, 360deg), transparent calc(var(--turn, 360deg) + 40deg)); } .mark.done { mask-image: none; }
+/* the dark floor under the photo of the committee, without a visible beginning */
+.sink { transform-origin: 50% 100%; transform: scaleY(0.42); background: linear-gradient(to top, rgb(7 24 43) 14%, rgb(7 24 43 / 0.9) 28%, rgb(7 24 43 / 0.7) 43%, rgb(7 24 43 / 0.42) 60%, rgb(7 24 43 / 0.17) 78%, rgb(7 24 43 / 0.04) 92%, transparent); }
+/* the logos of the programmes come slowly out of a blur, first the mark, then the name (Selim) */
+.opp .mark, .opp .name { opacity: 0; filter: blur(18px); transition: opacity 1300ms cubic-bezier(0.35, 0, 0.35, 1), filter 1600ms cubic-bezier(0.25, 0.4, 0.3, 1); transition-delay: var(--late, 0ms); }
+.opp .name { filter: blur(14px); transition-delay: calc(var(--late, 0ms) + 220ms); }
+[data-arrived] .opp[data-seen] .mark, [data-arrived] .opp[data-seen] .name { opacity: 1; filter: none; }
+@media (min-width: 768px) { .opp { --late: calc(var(--i) * 170ms); } }
 /* the photo behind the lenses: it comes in a little closer while it fades in */
-.backdrop { opacity: 0; transform: scale(1.06); transition: opacity 1100ms ease, transform 1600ms var(--ease-out); }
+.backdrop { opacity: 0; transform: scale(1.06); transition: opacity 1100ms ease, transform 1600ms var(--ease-out); will-change: opacity, transform; }
 .backdrop.on { opacity: 1; transform: none; }
-.backdrop .soft { filter: blur(10px); transform: scale(1.08); }
-.backdrop .sharp { mask-image: radial-gradient(ellipse 46% 52% at 50% 52%, #000 25%, transparent 100%); }
-.backdrop-shade { background: linear-gradient(var(--color-ink), rgb(7 24 43 / 0.55) 24%, rgb(7 24 43 / 0.42) 55%, rgb(7 24 43 / 0.75) 88%, var(--color-ink)), radial-gradient(ellipse 75% 70% at 50% 52%, transparent 30%, rgb(7 24 43 / 0.7)); }
+.backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .opp .veil, .opp .glass img { transition: transform 1000ms var(--ease-out), opacity 700ms ease; }
 @media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } }
 html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; }
 /* programme pages */
 .programme { background: var(--color-ink); }
-/* A card lifts and takes the colour of its programme */
-.opening { transition: transform 300ms var(--ease-out), box-shadow 300ms ease; }
-@media (hover: hover) and (pointer: fine) { .opening:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent), 0 18px 40px -18px rgb(0 0 0 / 0.6); } }
+/* the open opportunities come out of a blur, one after the other, and stand still from then on */
+.come { opacity: 0; }
+/* near: they lie over the last step already, too faint to see, so the browser paints them in that quiet moment and not on the way */
+[data-near] .come { opacity: 0.004; will-change: opacity, transform; }
+[data-here] .come { opacity: 1; pointer-events: auto; animation: come-fade 800ms cubic-bezier(0.3, 0, 0.3, 1) backwards, come-rise 1100ms var(--ease-out) backwards; animation-delay: calc(var(--n, 0) * 55ms); }
+/* the blur is one haze over all of them that fades away, like a lens that comes into focus. Its strength never changes: the first time a browser
+   meets a strength it needs a moment to prepare it, and a blur that went from 16 px to nothing stood still for up to 0.3 s on an Intel graphics chip */
+.haze { display: none; position: absolute; inset: 0 0 auto; height: 100lvh; opacity: 0; pointer-events: none; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+[data-here='new'] .haze { display: block; animation: haze 1350ms linear; } @keyframes haze { 0% { opacity: 0; animation-timing-function: ease-out; } 18%, 34% { opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1); } 100% { opacity: 0; } }
+[data-near] .clearing { will-change: opacity; }
+[data-here='still'] .come { animation: none; }
+@keyframes come-fade { from { opacity: 0.004; } } @keyframes come-rise { from { transform: translateY(18px); } }
+/* frosted glass: the blurred photo moves behind it (glass.js), one even tint over it, one thin edge */
+.pane { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: rgb(16 44 54 / 0.9); }
+.frost { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+.pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: rgb(10 32 44 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); transition: background-color 300ms ease, box-shadow 300ms ease; }
+.opening > :not(.pane) { position: relative; }
+.seek:focus-within .pane::after { box-shadow: inset 0 0 0 1.5px var(--color-sun); } .seek input::-webkit-search-cancel-button { display: none; }
+/* the calendar of the two dates: the glass of the cards, a little darker, as it lies over them. The chosen days are gold, the days between them light */
+.calendar { animation: opens 220ms var(--ease-out); box-shadow: 0 24px 60px -20px rgb(0 8 14 / 0.8); } .calendar .pane::after { background-color: rgb(8 28 39 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); } @keyframes opens { from { opacity: 0; transform: translateY(-8px); } }
+.date[data-in] { background: rgb(255 255 255 / 0.1); } .date[data-end] .num { background: var(--color-sun); color: var(--color-ink); font-weight: 600; } .date:disabled { opacity: 0.35; cursor: default; } .date:focus-visible { outline-offset: -2px; border-radius: 0.5rem; } .step:disabled { opacity: 0.3; cursor: default; }
+/* the dropdown of the projects and the range of the salary (Fields.jsx) */
+.field > .pane { border-radius: 0.7rem; } .field > .pane::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); } .option[aria-selected='true'] { background: var(--color-sun); color: var(--color-ink); font-weight: 600; } .option:focus-visible { outline-offset: -2px; } .calendar[data-up] { animation-name: rises; } @keyframes rises { from { opacity: 0; transform: translateY(8px); } }
+/* the dot is small, the part of it that a finger can hold is 26 by 44 px */
+.range { container-type: inline-size; } .range input { position: absolute; left: 0; top: calc(2.2rem - 1.375rem); width: 100%; height: 2.75rem; margin: 0; appearance: none; background: none; pointer-events: none; outline: none; touch-action: pan-y; }
+.range input::-webkit-slider-runnable-track { background: none; } .range input::-moz-range-track { background: none; }
+.range input::-webkit-slider-thumb { appearance: none; pointer-events: auto; width: 1.6rem; height: 2.75rem; border: 0; border-radius: 0.8rem; background: radial-gradient(circle, var(--color-sun) 0.38rem, transparent 0.42rem); cursor: grab; } .range input::-moz-range-thumb { pointer-events: auto; width: 1.6rem; height: 2.75rem; border: 0; border-radius: 0.8rem; background: radial-gradient(circle, var(--color-sun) 0.38rem, transparent 0.42rem); cursor: grab; } .range input:active::-webkit-slider-thumb { cursor: grabbing; }
+.range input:focus-visible::-webkit-slider-thumb { background: radial-gradient(circle, var(--color-sun) 0.38rem, var(--color-ink) 0.42rem 0.56rem, var(--color-sun) 0.6rem 0.72rem, transparent 0.76rem); } .range input:focus-visible::-moz-range-thumb { background: radial-gradient(circle, var(--color-sun) 0.38rem, var(--color-ink) 0.42rem 0.56rem, var(--color-sun) 0.6rem 0.72rem, transparent 0.76rem); }
+/* at the top of a section that lies over a film, a small scroll back only pulls at it (`door` in lib.js) */
+.tugged { transition: translate 480ms var(--ease-out); } .tugged[data-pull] { transition-duration: 140ms; }
+.tick { display: grid; flex: none; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 0.35rem; color: transparent; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6); transition: background-color 160ms ease, box-shadow 160ms ease; } .tick svg { width: 0.95rem; }
+:checked + .tick { background: var(--color-sun); color: var(--color-ink); box-shadow: none; } :focus-visible + .tick { outline: 3px solid var(--color-sun); outline-offset: 3px; }
+/* on a phone and a tablet the filters open under the search */
+@media (max-width: 1279px) { .filters:not([data-open]) { display: none; } }
+@media (hover: hover) and (pointer: fine) { .opening:hover .pane::after { background-color: rgb(10 32 44 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38); } .pick:hover { color: var(--color-sun); } .field:hover > .pane::after { box-shadow: inset 0 0 0 1px #fff; } .option:not([aria-selected='true']):hover { background: rgb(255 255 255 / 0.16); color: #fff; } .date:not(:disabled, [data-end]):hover .num { background: rgb(255 255 255 / 0.16); } .step:not(:disabled):hover { color: #ffe6a8; } .choice:hover .tick { box-shadow: inset 0 0 0 1.5px #fff; } .choice:hover :checked + .tick { box-shadow: none; } }
 @keyframes page-in { from { opacity: 0; } } .page-in { animation: page-in 450ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } .backdrop { transform: none; transition-property: opacity; } }
+@media (prefers-reduced-motion: reduce) { .come, .haze, .calendar { animation: none !important; } .tick, .pane::after, .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } .backdrop { transform: none; transition-property: opacity; } }

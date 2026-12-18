@@ -13,7 +13,7 @@ import { bare, coverLook, coverWidth } from '../stage/journey.js'
 import { Lens } from '../stage/lens.js'
 import { Free, hold, Say, Tint } from './CoverWords.jsx'
 
-export const places = () => OPENINGS.reduce((n, o) => n + Math.max(0, o.available), 0)
+export const places = (id) => OPENINGS[id].reduce((n, o) => n + Math.max(0, o.available), 0)
 
 // on: while a way in runs. gift: its lens and photo, for the page. The page calls arrive() when its cover is on the screen; shown: the overlay is gone.
 export const pass = { on: false, gift: null, arrive: () => {}, shown: Promise.resolve() }
@@ -37,26 +37,30 @@ function lensNow() {
   if (!kit.lens || kit.lens.lost) { kit.lens = new Lens(true); kit.lens.kept = true }
   return kit.lens
 }
-export async function warm() {
+// The photo of a programme, opened. The opportunities use the same one for what is behind the lenses.
+export async function photoOf(id) {
+  const p = PROGRAMMES[id], k = p.photo
+  if (kit.photos[k]) return kit.photos[k]
+  const im = new Image()
+  im.decoding = 'async'
+  im.src = src(k, coverWidth(width(), innerHeight, shotOf(p), dprNow()))
+  await im.decode()
+  return (kit.photos[k] = im)
+}
+// quiet: waits for a moment when nothing moves on the screen. Every step here takes the graphics card for a moment.
+export async function warm(quiet = idle) {
   if (kit.busy || reduced()) return
   kit.busy = true
   try {
-    await idle()
+    await quiet()
     const lens = lensNow()
     while (!lens.lost && !lens.ready) await wait(40)
     for (const [id, p] of Object.entries(PROGRAMMES)) {
-      const k = p.photo
-      if (!kit.photos[k]) {
-        const im = new Image()
-        im.decoding = 'async'
-        im.src = src(k, coverWidth(width(), innerHeight, shotOf(p), dprNow()))
-        await im.decode()
-        kit.photos[k] = im
-      }
-      await idle()
-      if (!lens.lost) lens.photo(k, kit.photos[k])
-      await idle()
-      if (!lens.lost) make(id, kit.photos[k], lens, true)
+      const im = await photoOf(id)
+      await quiet()
+      if (!lens.lost) lens.photo(p.photo, im)
+      await quiet()
+      if (!lens.lost) make(id, im, lens, true)
     }
   } catch { /* no graphics card, or a photo did not come: the click does without */ }
   kit.busy = false
@@ -78,7 +82,7 @@ function picture(W, V, dpr, opps, title, a) {
   const box = a.querySelector('.lens').getBoundingClientRect(), at = [Math.floor(box.left) - 8, Math.floor(box.top) - 8], rest = sheet(W, V, dpr), own = sheet(Math.ceil(box.width) + 17, Math.ceil(box.height) + 17, dpr)
   own.translate(-at[0], -at[1])
   const seen = (b) => b.bottom > 0 && b.top < V && b.width > 0
-  const image = (g, el) => { const b = el.getBoundingClientRect(); if (seen(b) && el.complete && el.naturalWidth) { g.globalAlpha = +getComputedStyle(el).opacity; g.drawImage(el, b.left, b.top, b.width, b.height); g.globalAlpha = 1 } }
+  const image = (g, el) => { const b = el.getBoundingClientRect(); if (seen(b) && el.complete && el.naturalWidth) { const st = getComputedStyle(el); g.save(); g.globalAlpha = +st.opacity; if ('filter' in g) g.filter = st.filter.replace(/[\d.]+(?=px)/, (v) => v * dpr); g.drawImage(el, b.left, b.top, b.width, b.height); g.restore() } } // a logo may still be coming in
   // every word where the page has it
   const words = (g, el) => {
     if (!el || !seen(el.getBoundingClientRect())) return
@@ -119,7 +123,6 @@ function picture(W, V, dpr, opps, title, a) {
       image(g, el.querySelector('.mark'))
     }
     image(rest, el.querySelector('.name'))
-    words(rest, el.querySelector('.about'))
   }
   return { own: own.canvas, at, rest: rest.canvas }
 }
@@ -155,7 +158,7 @@ export async function enter(a, id, go) {
   const box = document.createElement('div')
   let root, show = () => {}
   try {
-    const p = PROGRAMMES[id], k = p.photo, f = PHOTOS[k], tall = innerWidth / innerHeight < 0.85, dpr = dprNow(), V = innerHeight, W = width(), free = places()
+    const p = PROGRAMMES[id], k = p.photo, f = PHOTOS[k], tall = innerWidth / innerHeight < 0.85, dpr = dprNow(), V = innerHeight, W = width(), free = places(id)
     const lens = lensNow(), glass = a.querySelector('.glass img'), large = !!kit.photos[k]
     if (!lens.done) lens.finish()
     // without the large photo the lens of the opportunities lends its own, and the page loads the large one itself
@@ -236,7 +239,6 @@ export async function enter(a, id, go) {
     run(text, { opacity: [THERE, 1] }, F + 400 * brisk, 550 * brisk, 'ease-out')
     run(num, { opacity: [THERE, 1] }, F + 250 * brisk, 500 * brisk, 'ease-out')
     css(num, { visibility: 'visible', transform: `translate3d(${home.x}px,${home.y}px,0)` })
-    sign.classList.add('done')
     lens.size(W, H, dpr)
     lens.draw(gold, { ...way, frame: 0.004, span: 0.25 }) // the first drawing of the frame, for the same reason
 

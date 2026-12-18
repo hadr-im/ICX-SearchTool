@@ -22,7 +22,7 @@ export default function Header({ nav, show, film: name = 'top' }) {
   useEffect(() => {
     let y = scrollY
     const onScroll = () => {
-      const n = scrollY, film = document.getElementById(name), end = film ? film.offsetHeight - innerHeight : 0, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - innerHeight * 0.5
+      const n = scrollY, film = document.getElementById(name), end = film ? film.offsetHeight - innerHeight : 0, tail = (film?.dataset.tail || 0) * innerHeight, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - tail - innerHeight * 0.5
       if (Math.abs(n - y) < 6) return
       ref.current.dataset.away = past && n > y ? '1' : ''
       ref.current.dataset.solid = past || trail ? '1' : '' // the map is bright and the logo is white: a soft shade comes from the top, like the one of the hero

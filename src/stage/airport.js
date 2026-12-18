@@ -87,7 +87,9 @@ function scatter(m) {
 
   // The airport, at the last step: the runway under the road, the terminal above the words (anywhere near it on a phone)
   const last = nodes[N - 1], sx = screen(last), width = (tall ? 30 : 46) * u
-  const ry = tall ? mid + R + foot + (v - mid - R - foot) * 0.5 : mid + R + wide / 2 + 36 * u + width / 2, x0 = sx + W * 0.04, x1 = last.x + W * 1.8
+  // on a phone between the words and the skip button, as far as there is room
+  const under = mid + R + foot
+  const ry = tall ? Math.max(under + width / 2, Math.min(under + (v - under) * 0.5, s0[1] - width / 2 - 4 * u)) : mid + R + wide / 2 + 36 * u + width / 2, x0 = sx + W * 0.04, x1 = last.x + W * 1.8
   m.runway = { x0, x1, y: ry, w: width }
   items.push({ kind: 'strip', x: (x0 + x1) / 2, y: ry, q: 0, w: (x1 - x0) / 2, h: width / 2 + 30 * u, s: u, zone: N - 1 })
   const room_ = mid - v * half - 6 * u - bar

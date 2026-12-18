@@ -16,8 +16,9 @@ const out = (t) => 1 - Math.pow(1 - t, 3)
 
 // Scroll distance, in screens. hero: before anything moves, rise: up and to the first stop, leg: to the next stop,
 // fill: the ring of a stop fills and its words appear, hold: they are there, swap: from its first photo to its second, if it has two,
-// home: from the last stop to the photo of the committee and down into it, tell: its words appear
-const LONG = { hero: 0.08, rise: 1.2, leg: 0.7, fill: 0.45, hold: 0.12, swap: 0.45, home: 1.3, tell: 0.4 }
+// home: from the last stop to the photo of the committee and down into it, tell: its words appear, stay: they are there,
+// leave: the committee fades and the programmes appear over it, in the same place
+const LONG = { hero: 0.08, rise: 1.2, leg: 0.7, fill: 0.45, hold: 0.12, swap: 0.45, home: 1.3, tell: 0.4, stay: 0.12, leave: 0.75 }
 const SOON = 0.1 // the ring starts a little before the camera has stopped
 const HIGH = 0.62 // how small the map gets when the camera is at its highest
 // The colour of the ring of each stop: the blue of the tiles, the green of the fields, the sea, warm stone, the sun, the lights of the night
@@ -31,9 +32,12 @@ export const SEGS = []
   for (let i = 0; i < N; i++) { add(i ? 'leg' : 'rise', i); add('fill', i, 0); add('hold', i, 0); if (BENEFITS[i].shots[1]) { add('swap', i); add('hold', i, 1) } }
   add('home', N)
   add('tell', N)
+  add('stay', N)
+  add('leave', N)
   SEGS.total = at
 }
-export const STOPS = SEGS.filter((s) => s.k === 'hold').map((s) => (s.a + s.b) / 2)
+export const STOPS = SEGS.filter((s) => s.k === 'hold' || s.k === 'stay').map((s) => (s.a + s.b) / 2)
+const LANDED = ['tell', 'stay', 'leave'] // the camera is down at the committee
 export const where = (p) => { const s = SEGS.find((x) => p <= x.b) || SEGS[SEGS.length - 1]; return { ...s, u: clamp((p - s.a) / (s.b - s.a)) } }
 export const layout = (s) => build(s.W, s.vh, s.tall)
 const drive = (k, u) => ease(k === 'rise' ? seg(u, 0.3, 1) : u) // how the minibus speeds up and slows down between two stops
@@ -56,8 +60,8 @@ export function camera(s, p) {
     const e = ease(u), done = mix(m.stops[i][1], stop[0], e), far = Math.sin(Math.PI * e)
     return { ...still, fx: mix(m.W / 2, along(m, done).x, far * 0.22), fy: mix(stand(i - 1), stand(i), e), s: 1 - (m.tall ? 0.1 : 0.15) * far, rot: 0.035 * far * (i % 2 ? 1 : -1), done }
   }
-  if (k === 'home' || k === 'tell') { // the rise, backwards: up and over to the photo, then down into it
-    const o = m.nodes[N + 1], h = s.home, t = k === 'tell' ? 1 : u, on = ease(seg(t, 0, 0.58)), down = ease(seg(t, 0.46, 1))
+  if (k === 'home' || LANDED.includes(k)) { // the rise, backwards: up and over to the photo, then down into it
+    const o = m.nodes[N + 1], h = s.home, t = k === 'home' ? u : 1, on = ease(seg(t, 0, 0.58)), down = ease(seg(t, 0.46, 1))
     return {
       cx: mix(m.W / 2, h.x, down), cy: mix(mix(m.v / 2, m.v * 0.48, on), h.y, down), fx: mix(m.W / 2, o.x, on), fy: mix(stand(N - 1), o.y, on), rot: 0,
       s: Math.exp(mix(mix(0, Math.log(HIGH), ease(seg(t, 0, 0.5))), Math.log(h.r / o.r), down)), done: mix(m.stops[N][1], stop[0], ease(seg(t, 0, 0.7))),
@@ -99,7 +103,7 @@ export function ring(s, color, x, y, r, rim, full, now, alpha = 1, closed = -9) 
 }
 
 export function trail(s, p, now) {
-  if (where(p).k === 'tell') return s.drawHome(now)
+  if (LANDED.includes(where(p).k)) return s.drawHome(now)
   const { g, W, H, map: m, dpr } = s, c = camera(s, p), { k, i, u, beat } = where(p), rim = m.rim * c.s, cos = Math.cos(c.rot) * c.s, sin = Math.sin(c.rot) * c.s
   const point = (x, y) => [c.cx + (x - c.fx) * cos - (y - c.fy) * sin, c.cy + (x - c.fx) * sin + (y - c.fy) * cos]
   const home = k === 'home', dusk = home ? 1 - seg(u, 0.06, 0.6) : i < N - 1 ? 0 : k === 'leg' ? seg(u, 0.12, 0.85) : 1, rise = k === 'rise' ? u : home ? 1 - u : 1 // how far the camera is from a photo that fills the screen
