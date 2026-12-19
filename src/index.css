@@ -42,7 +42,7 @@
   @media (max-width: 359px) { .place { --w: 4.6rem; transform: translateX(calc(var(--at) * 3.5rem + var(--side) * 1.2rem)) scale(0.72); } }
   .rail::-webkit-scrollbar { display: none; } .rail { scrollbar-width: none; }
 }
-@media (hover: hover) and (pointer: fine) { .arrow:hover { color: #ffe6a8; } .arrow:first-child:hover { transform: translateX(-4px); } .arrow:last-child:hover { transform: translateX(4px); } .place:hover img { filter: brightness(0.85); } .place[data-at='0']:hover img { filter: none; } .btn-white:hover { background: var(--color-sun); } .btn-line:hover { background: rgb(255 255 255 / 0.18); } .btn-door:hover { background: #ffe6a8; } }
+@media (hover: hover) and (pointer: fine) { .arrow:hover { color: #ffe6a8; } .arrow:first-child:hover { transform: translateX(-4px); } .arrow:last-child:hover { transform: translateX(4px); } .place:hover img { filter: brightness(0.85); } .place[data-at='0']:hover img { filter: none; } .btn-white:hover { background: var(--color-sun); } }
 .lens-ring .arcs, .lens-ring .ticks { transform-origin: 50% 50%; transition: transform 900ms var(--ease-in-out); }
 .opp.near .arcs { transform: rotate(38deg); } .opp.near .ticks { transform: rotate(-64deg); }
 /* the dark floor under the photo of the committee, without a visible beginning */
@@ -62,7 +62,7 @@
 @media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } }
 /* the opening, over everything while it plays */
 .overture { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100lvh; touch-action: none; will-change: opacity; }
-html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; }
+html.lenis, html.lenis body { height: auto; }
 /* programme pages */
 .programme { background: var(--color-ink); }
 /* the open opportunities come out of a blur, one after the other, and stand still from then on */

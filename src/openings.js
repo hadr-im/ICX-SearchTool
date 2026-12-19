@@ -1,8 +1,7 @@
 // The open opportunities. They come from the sheets of the committee through a read-only link (scripts/sheets/web.gs, `SHEETS` in content.js):
 // asked for once when the site opens, and kept in the browser, so the next visit has them at once and a slow or broken link is not noticed.
-// Without a link the site shows the sample rows of content.js.
 import { useSyncExternalStore } from 'react'
-import { CURRENCY, OPENINGS, SHEETS } from './content.js'
+import { CURRENCY, SHEETS } from './content.js'
 
 const ID = { GV: 'global-volunteer', GTa: 'global-talent', GTe: 'global-teacher' }, KEY = 'icx-openings', OLD = 6e5 // after ten minutes they are asked for again
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
@@ -17,8 +16,8 @@ const row = (r) => {
   }
 }
 
-const kept = SHEETS.length ? stored() : {} // the last answer of every link
-let state = SHEETS.length ? null : { by: OPENINGS }, asked = 0, busy = false
+const kept = stored() // the last answer of every link
+let state, asked = 0, busy = false
 const listeners = new Set()
 function tell(failed) {
   const by = {}
@@ -43,7 +42,7 @@ async function ask(url, tries = 2) {
   return true
 }
 export async function load() {
-  if (!SHEETS.length || busy) return
+  if (busy) return
   busy = true
   if (state?.failed) tell(false)
   const came = await Promise.all(SHEETS.map((url) => ask(url)))
@@ -51,11 +50,9 @@ export async function load() {
   if (came.some(Boolean)) { asked = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(SHEETS.filter((u) => kept[u]).map((u) => [u, kept[u]])))) } catch { /* private window: kept for this visit only */ } }
   tell(came.includes(false))
 }
-if (SHEETS.length) {
-  tell(false)
-  load()
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > OLD) load() })
-}
+tell(false)
+load()
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > OLD) load() })
 
 // What a visitor can still apply for (Selim, 19 December 2026): slots are left, and it has not started yet. The sheet keeps the other rows,
 // because what the committee typed into them would be lost, and a place can become free again. Null: not there yet.

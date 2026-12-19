@@ -13,7 +13,6 @@ const seg = (t, a, b) => clamp((t - a) / (b - a))
 const mix = (a, b, t) => a + (b - a) * t
 const soft = (t) => t * t * t * (t * (t * 6 - 15) + 10) // slow start, slow end
 const snap = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) // fast start, long end
-const pop = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) // goes a little too far, then settles
 
 // when each scene starts, in seconds
 const TURN = 1.12, FLOW = 0.66, MELT = 1.88, ARRIVE = 2.42
@@ -23,7 +22,7 @@ export const TEXT = ARRIVE + 0.6 // the places come in
 export const INTRO = ARRIVE + 1.1
 
 const NIGHT = '#07182b' // the same as the page, so nothing changes when the film starts
-const GOLD = '#ecd08f', RED = '#e70013'
+const RED = '#e70013'
 const CREAM = '#fbf3e2', BLUE = '#0a5cb8', SKY = '#58b4d9', SUN = '#f6c65b' // the tiles. Selim chose these, don't mute them
 const SOUSSE = [10.64, 35.83] // longitude, latitude
 

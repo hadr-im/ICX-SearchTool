@@ -2,6 +2,7 @@
 // Painted once into one picture, so showing it costs the graphics card nothing. (A CSS blur and a mask on three photos of the
 // size of the screen had to be worked out again on every frame, and made the way there stutter.)
 import { PHOTOS } from '../photos.js'
+import { early } from './lens.js'
 
 // They stay for the whole visit: whoever comes back from a programme finds them there. W, H: the size of the place they stand in
 export const painted = {}
@@ -50,6 +51,6 @@ function paint(name, im, W, H, dpr) {
   ;[[0, 1], [0.24, 0.55], [0.55, 0.42], [0.88, 0.75], [1, 1]].forEach(([at, a]) => down.addColorStop(at, `rgba(${INK},${a})`))
   g.fillStyle = down
   g.fillRect(0, 0, X, Y)
-  g.getImageData(0, 0, 1, 1) // a drawing only happens when somebody looks: now, and not when it appears
+  early(g.canvas)
   return g.canvas
 }

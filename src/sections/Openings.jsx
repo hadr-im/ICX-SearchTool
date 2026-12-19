@@ -11,7 +11,7 @@ import Card from './Card.jsx'
 import { Icon, ICON, Pane } from './parts.jsx'
 
 // The section lies over the end of the film and stands still there for this long, in screens: from the last step on, unseen until the dive is almost over
-export const OVER = 1.2
+const OVER = 1.2
 
 // ---------- a row of the sheet, in plain words ----------
 const on = (d) => new Date(`${d}T12:00`)

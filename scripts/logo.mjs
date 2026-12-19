@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import sharp from 'sharp'
 const potrace = createRequire(process.env.POTRACE || import.meta.url)('potrace')
 const CX = 2126, CY = 2003, R = 1348 // the circle of the logo, in pixels of the enlarged picture
-const png = await sharp('public/photos/hadrumet.png').ensureAlpha().extractChannel('alpha').resize(4096, 4096, { kernel: 'lanczos3' }).negate().png().toBuffer()
+const png = await sharp('photos-src/logos/hadrumet.png').ensureAlpha().extractChannel('alpha').resize(4096, 4096, { kernel: 'lanczos3' }).negate().png().toBuffer()
 const svg = await new Promise((ok, no) => potrace.trace(png, { threshold: 128, turdSize: 60, optTolerance: 0.6 }, (e, s) => (e ? no(e) : ok(s))))
 const subs = svg.match(/ d="([^"]+)"/)[1].split(/(?=M)/).map((s) => s.trim()).filter(Boolean).map((s) => {
   const [...t] = s.matchAll(/([MLCZ])|(-?[\d.]+)/gi), pts = []

@@ -1,7 +1,7 @@
 // Who lives on the map: people on the paths and on the beach, swimmers, sheep, a tractor, a game of volleyball, dancers.
 // now: seconds. `people` draws in the world of the map, everything else around the middle of its place.
 import { EDGE } from './streets.js'
-import { BLUE, CREAM, INK, NEON, LEAF2, RED, SHADE, SKY, SUN, TAU, box, dot, oval, put } from './palette.js'
+import { CREAM, INK, NEON, RED, SHADE, SUN, TAU, box, dot, oval, put } from './palette.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 const HAIR = ['#3b2415', '#1f1510', '#6b4423', CREAM], LOOKS = 9 // how many people there are in places.js

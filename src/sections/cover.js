@@ -12,7 +12,7 @@ import { PHOTOS, src } from '../photos.js'
 import { gsap, leap, reduced, scroll } from '../lib.js'
 import { behind } from '../stage/backdrop.js'
 import { bare, coverLook, coverWidth } from '../stage/journey.js'
-import { Lens } from '../stage/lens.js'
+import { Lens, early, unpack } from '../stage/lens.js'
 import Choices, { LIST, SECTION } from './Choices.jsx'
 import { Free, hold, Say, Tint } from './CoverWords.jsx'
 
@@ -45,10 +45,11 @@ export async function photoOf(id) {
   if (kit.photos[k]) return kit.photos[k]
   const im = new Image()
   im.decoding = 'async'
-  im.src = src(k, coverWidth(width(), innerHeight, shotOf(p), dprNow()))
-  await im.decode()
+  await new Promise((yes, no) => { im.onload = yes; im.onerror = no; im.src = src(k, coverWidth(width(), innerHeight, shotOf(p), dprNow())) })
+  im.bits = await unpack(im) // opened in the background: drawing from the <img> would open it again, and everything stops meanwhile
   return (kit.photos[k] = im)
 }
+export const open = (im) => im.bits || im
 // quiet: waits for a moment when nothing moves on the screen. Every step here takes the graphics card for a moment.
 export async function warm(quiet = idle) {
   if (kit.busy || reduced()) return
@@ -60,7 +61,7 @@ export async function warm(quiet = idle) {
     for (const [id, p] of Object.entries(PROGRAMMES)) {
       const im = await photoOf(id)
       await quiet()
-      if (!lens.lost) lens.photo(p.photo, im)
+      if (!lens.lost) lens.photo(p.photo, open(im))
       await quiet()
       if (!lens.lost) make(id, im, lens, true)
     }
@@ -68,8 +69,9 @@ export async function warm(quiet = idle) {
   kit.busy = false
 }
 
-// A photo never ends inside its circle, where it would show a mirror of itself: it grows and moves just enough to cover the part on the screen
-function fill([l, t, w, h], x, y, r, W, V) {
+// A photo never ends inside its circle: it grows and moves just enough to cover the part on the screen. deep: how many times its height the picture reaches down
+function fill([l, t, w, h], x, y, r, W, V, deep) {
+  h *= deep
   const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r), y0 = Math.max(0, y - r), y1 = Math.min(V, y + r), z = Math.max(1, (x1 - x0) / w, (y1 - y0) / h)
   l -= (w * (z - 1)) / 2; t -= (h * (z - 1)) / 2; w *= z; h *= z
   return [Math.min(x0, Math.max(x1 - w, l)), Math.min(y0, Math.max(y1 - h, t)), w, h]
@@ -134,25 +136,26 @@ const THERE = 0.004 // too faint to see, but not zero: the browser prepares noth
 const move = (x, y, z) => `translate3d(${x.toFixed(3)}px,${y.toFixed(3)}px,0) scale(${z.toFixed(6)})`
 
 // The two large pictures of a programme, the photo and the cover as its page shows it (without its gold frame), and where the cover has
-// things. Made once for a size of the screen. early: before the click, so the graphics card has them when it comes.
-function make(id, photo, lens, early) {
-  const p = PROGRAMMES[id], shot = shotOf(p), f = PHOTOS[p.photo], dpr = dprNow(), V = innerHeight, W = width(), key = [W, V, dpr, photo.src].join()
+// things. Made once for a size of the screen. ahead: before the click, so the graphics card has them when it comes.
+function make(id, photo, lens, ahead) {
+  const p = PROGRAMMES[id], shot = shotOf(p), dpr = dprNow(), V = innerHeight, W = width(), tall = W / V < 0.85, key = [W, tall || V, dpr, photo.src].join() // on a phone V changes with the address bar, and nothing here with it
   if (kit.sets[id]?.key === key) return kit.sets[id]
-  const tall = W / V < 0.85, probe = document.createElement('div'), root = createRoot(probe)
+  const probe = document.createElement('div'), root = createRoot(probe)
   probe.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100lvh;visibility:hidden;pointer-events:none'
   flushSync(() => root.render(h('div', { style: { position: 'absolute', inset: '0 0 auto', height: '100svh' } }, h(Say, { id, p }))))
   document.body.append(probe)
-  const H = probe.offsetHeight, at = coverLook(W, H, probe.querySelector('.say').offsetTop, shot, p.color), home = at.at
+  const H = probe.offsetHeight, at = coverLook(W, H, probe.querySelector('.say').offsetTop, shot, p.color)
   root.unmount()
   probe.remove()
-  // the photo filling the screen. On a phone the cover shows it smaller, in the upper part, with the dark floor under it: it settles there as the floor comes
-  const whole = (() => { if (!tall) return at.rect; const h = V * 1.1, w = h * f.r, c = (v, min) => Math.min(0, Math.max(min, v)); return [c(home.x - shot[1] * w, W - w), c(V / 2 - shot[2] * h, V - h), w, h] })()
-  const flat = sheet(whole[2], whole[3], Math.min(dpr, (photo.naturalWidth * 1.1) / whole[2])), soft = sheet(W, H, dpr)
-  flat.drawImage(photo, 0, 0, whole[2], whole[3])
+  // whole: where the photo ends, so the way in is one steady movement. On a phone the cover shows it in the upper part, with the dark floor
+  // under it. There the picture goes on as its own mirror, like in the lens (deep: how often)
+  const whole = at.rect, deep = tall ? Math.max(2, Math.ceil((Math.max(V, H) - whole[1]) / whole[3])) : 1
+  const flat = sheet(whole[2], whole[3] * deep, Math.min(dpr, (photo.naturalWidth * 1.1) / whole[2])), soft = sheet(W, H, dpr)
+  for (let i = 0; i < deep; i++) { flat.save(); flat.translate(0, whole[3] * (i + (i % 2))); flat.scale(1, i % 2 ? -1 : 1); flat.drawImage(open(photo), 0, 0, whole[2], whole[3]); flat.restore() }
   lens.size(W, H, dpr)
-  lens.draw(soft, { a: { key: p.photo, image: photo, rect: at.rect }, ...bare(at) })
-  if (early) for (const g of [flat, soft]) g.getImageData(0, 0, 1, 1) // a drawing only happens when somebody looks: here, and not on the way in
-  return (kit.sets[id] = { key, at, whole, H, flat, soft })
+  lens.draw(soft, { a: { key: p.photo, image: open(photo), rect: at.rect }, ...bare(at) })
+  if (ahead) early(flat.canvas, soft.canvas)
+  return (kit.sets[id] = { key, at, whole, deep, H, flat, soft })
 }
 
 const RATE = 1.3 // the way back runs a little faster
@@ -171,7 +174,7 @@ function build({ id, photo, scene, o: [x0, y0, r0], b: [bl, bt, S], wall, W, V, 
   flushSync(() => root.render(h(Fragment, null, h(Tint), h(Say, { id, p }), h(Free, { free }))))
   box.append(over)
   document.body.append(box)
-  const { at, whole, H, flat, soft } = make(id, photo, lens), home = at.at, R = home.r
+  const { at, whole, deep, H, flat, soft } = make(id, photo, lens), home = at.at, R = home.r
   const part = (q) => over.querySelector(q), tint = part('.tint'), name = part('.name'), text = part('p'), sign = part('.mark'), num = part('.free'), count = part('.count')
   hold(num, R)
 
@@ -180,9 +183,9 @@ function build({ id, photo, scene, o: [x0, y0, r0], b: [bl, bt, S], wall, W, V, 
   const from = [(bl + (S - w0) * f.fx - x0) / r0, (bt + (S - h0) * f.fy - y0) / r0, w0 / r0, h0 / r0] // the photo around the middle of its lens, in radii of the lens
   const far = Math.hypot(W, V) * (tall ? 0.58 : 0.515) // where the camera stops: the lens just past the corners of the screen
   // In between the photo grows with its lens as long as it has to fill it, and then eases into its last size: one smooth curve, so it never stops on the way
-  const P = tall ? 10 : 6, top = (whole[2] ** -P - (from[2] * far) ** -P) ** (-1 / P), wide = (r) => ((from[2] * r) ** -P + top ** -P) ** (-1 / P), late = (from[2] * far) / whole[2] - 1
+  const P = 6, bump = tall ? 0 : 0.05, top = (whole[2] ** -P - (from[2] * far) ** -P) ** (-1 / P), wide = (r) => ((from[2] * r) ** -P + top ** -P) ** (-1 / P), late = (from[2] * far) / whole[2] - 1
   const mid = [-from[0] / from[2], -from[1] / from[3]], end = [(W / 2 - whole[0]) / whole[2], (V / 2 - whole[1]) / whole[3]] // the point of the photo in the middle of the lens
-  const lies = (x, y, r, e) => { const w = wide(r) * (1 + 0.05 * Math.sin(Math.PI * e)), h = w / f.r, b = clamp(((from[2] * r) / wide(r) - 1) / late); return [x - mix(mid[0], end[0], b) * w, y - mix(mid[1], end[1], b) * h, w, h] }
+  const lies = (x, y, r, e) => { const w = wide(r) * (1 + bump * Math.sin(Math.PI * e)), h = w / f.r, b = clamp(((from[2] * r) / wide(r) - 1) / late); return [x - mix(mid[0], end[0], b) * w, y - mix(mid[1], end[1], b) * h, w, h] }
 
   // ---------- the pictures ----------
   const dim = document.createElement('div'), disc = document.createElement('div'), half = Math.ceil(R * 1.42), gold = sheet(half * 2, half * 2, dpr) // half: the gold frame needs only the room around the lens
@@ -192,20 +195,20 @@ function build({ id, photo, scene, o: [x0, y0, r0], b: [bl, bt, S], wall, W, V, 
   css(gold.canvas, { left: `${Math.round(home.x) - half}px`, top: `${Math.round(home.y) - half}px` })
   gold.translate(half - Math.round(home.x), half - Math.round(home.y))
   for (const el of [scene.rest, scene.own, flat.canvas, soft.canvas]) el.style.willChange = 'transform, opacity'
-  const nest = document.createElement('div') // holds the lens, to move it once more on a phone
-  css(nest, { position: 'absolute', inset: '0', transformOrigin: '0 0' })
-  nest.append(disc)
-  box.prepend(...(wall ? [wall] : []), dim, scene.rest, nest, scene.own, soft.canvas, gold.canvas)
+  // On a phone the dark floor of the cover comes already on the way, as it does in the shader of the lens. It stays where it is on the screen
+  const floor = document.createElement('div'), [f0, f1] = [at.floor - R * 0.85, at.floor], night = at.mood.night.map((c) => Math.round(c * 255)).join()
+  css(floor, { position: 'absolute', inset: '0', background: `linear-gradient(to bottom,${[0, 0.2, 0.4, 0.6, 0.8, 1].map((q) => `rgb(${night},${(ease(q) * 0.9 * at.mood.foot).toFixed(3)}) ${(f0 + (f1 - f0) * q).toFixed(1)}px`).join()})`, willChange: 'opacity' })
+  box.prepend(...(wall ? [wall] : []), dim, scene.rest, disc, ...(tall ? [floor] : []), scene.own, soft.canvas, gold.canvas)
 
   // ---------- the way, as keyframes ----------
   // D: the dive. brisk: how fast the rest follows. The larger screen goes quicker: off at once, then a long soft landing.
   // Backwards the landing is at the lens, so there it is the slow end
-  const D = tall ? 950 : back ? 800 : 720, brisk = (tall ? 0.85 : 0.64) * (back ? 0.72 : 1), lean = back ? 1.12 : tall ? 1 : 0.8, N = 120, rest = [], own = [], circle = [], inner = []
+  const D = tall ? 900 : back ? 800 : 720, brisk = (tall ? 0.78 : 0.64) * (back ? 0.72 : 1), lean = back ? 1.12 : tall ? 1 : 0.8, N = 120, rest = [], own = [], circle = [], inner = []
   for (let i = 0; i <= N; i++) {
     const e = ease((i / N) ** lean), r = Math.exp(mix(Math.log(r0), Math.log(far), e)), z = r / r0
     // the lens moves to the middle of the screen in step with its size, like a camera that goes straight down into it
     const c = mix((r - r0) / (far - r0), e, 0.6), x = mix(x0, W / 2, c), y = mix(y0, V / 2, c), q = r / far
-    const [l, t, w] = fill(lies(x, y, r, e), x, y, r, W, V)
+    const [l, t, w] = fill(lies(x, y, r, e), x, y, r, W, V, deep)
     rest.push(move(x - x0 * z, y - y0 * z, z))
     own.push(move(x - (x0 - scene.at[0]) * z, y - (y0 - scene.at[1]) * z, z))
     circle.push(move(x - r, y - r, q))
@@ -226,13 +229,9 @@ function build({ id, photo, scene, o: [x0, y0, r0], b: [bl, bt, S], wall, W, V, 
   run(scene.rest, { opacity: [1, 0] }, D * 0.25, D * 0.45)
   run(scene.own, { opacity: [1, 0] }, D * 0.04, D * 0.36, gentle) // its veil, its mark and its ring let go
   run(dim, { opacity: [0, 0.6] }, 0, D * 0.5)
-  run(soft.canvas, { opacity: [THERE, 1] }, F, (tall ? 450 : 700) * brisk, gentle) // the sides lose focus, the floor gets dark
+  if (tall) run(floor, { opacity: [THERE, 1] }, D * 0.2, F - D * 0.2, gentle)
+  run(soft.canvas, { opacity: [THERE, 1] }, F, 700 * brisk, gentle) // the sides lose focus, the floor gets dark
   run(tint, { opacity: [THERE, 1] }, F, 700 * brisk, gentle)
-  if (tall) { // the photo settles where the cover has it, and the soft picture with it
-    const z = whole[2] / at.rect[2], x = whole[0] - at.rect[0] * z, y = whole[1] - at.rect[1] * z
-    run(soft.canvas, { transform: [move(x, y, z), move(0, 0, 1)] }, F + 220 * brisk, 820 * brisk, gentle)
-    run(nest, { transform: [move(0, 0, 1), move(-x / z, -y / z, 1 / z)] }, F + 220 * brisk, 820 * brisk, gentle) // in step, or the photo shows twice
-  }
   run(sign, { opacity: [THERE, 1], transform: ['scale(0.86)', 'scale(1)'] }, F + 200 * brisk, 700 * brisk, calm)
   run(name, { transform: ['translateY(105%)', 'translateY(0)'] }, F + 300 * brisk, 700 * brisk, calm)
   run(text, { opacity: [THERE, 1] }, F + 400 * brisk, 550 * brisk, 'ease-out')
@@ -327,8 +326,8 @@ async function scenery(id, photo) {
     const seen = [...probe.querySelectorAll('img')].filter((im) => { const r = im.getBoundingClientRect(); return r.bottom > 0 && r.top < V })
     await Promise.race([Promise.all(seen.map((im) => { im.loading = 'eager'; return im.decode().catch(() => {}) })), wait(2500)])
     const o = a.querySelector('.glass').getBoundingClientRect(), b = a.querySelector('.glass img').getBoundingClientRect(), scene = picture(W, V, dpr, opps, probe.querySelector('h2'), a), wall = sheet(W, H, Math.min(dpr, innerWidth < 768 ? 2 : 1.5))
-    wall.drawImage(behind(id, PROGRAMMES[id].photo, photo, W, H), 0, 0, W, H)
-    for (const cv of [scene.own, scene.rest, wall.canvas]) cv.getContext('2d').getImageData(0, 0, 1, 1)
+    wall.drawImage(behind(id, PROGRAMMES[id].photo, open(photo), W, H), 0, 0, W, H)
+    early(scene.own, scene.rest, wall.canvas)
     return (kit.scene = { key, n, dy, scene, wall: wall.canvas, o: [o.left + o.width / 2, o.top + o.height / 2, o.width / 2], b: [b.left, b.top, b.width] })
   } finally {
     root.unmount()
@@ -341,7 +340,7 @@ export async function warmBack(id, quiet = idle) {
   const photo = await photoOf(id), lens = lensNow()
   while (!lens.lost && !lens.ready) await wait(40)
   await quiet()
-  if (!lens.lost) lens.photo(PROGRAMMES[id].photo, photo)
+  if (!lens.lost) lens.photo(PROGRAMMES[id].photo, open(photo))
   make(id, photo, lens, true)
   await quiet()
   await scenery(id, photo)

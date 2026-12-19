@@ -60,9 +60,9 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     let pics = null, high = 0
     // ---------- scroll ----------
     const len = () => track.current.offsetHeight - innerHeight
-    const target = () => clamp((scrollY - top) / len()) * SEGS.total
+    const target = () => (scroll.kept ? 1 : clamp((scrollY - top) / len())) * SEGS.total
     const y = (v) => top + (v / SEGS.total) * len()
-    const inside = () => scrollY > top - 2 && scrollY < top + len() - 4
+    const inside = () => !scroll.kept && scrollY > top - 2 && scrollY < top + len() - 4
     scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold'].includes(where(target()).k) ? CALM : AHEAD) : 0)
     // On the cover a scroll up leads back to the programmes (cover.js), once the film stands there for a moment: not at the end of a fast scroll through it
     let stood = 0, stirred = performance.now(), away = false
@@ -243,6 +243,8 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     io.observe(el)
     let lw = innerWidth, lh = innerHeight
     const size = () => {
+      clearTimeout(again)
+      again = setTimeout(ready, 600)
       if (touch && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return // the address bar of a phone comes and goes
       lw = innerWidth
       lh = innerHeight
@@ -250,8 +252,6 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       place()
       shown = -1
       stayAt(top + (rest < -4 ? film * long : long + rest), () => { jump = true; wait(160) })
-      clearTimeout(again)
-      again = setTimeout(ready, 600)
     }
     const gaze = (e) => { if (!still && e.pointerType === 'mouse' && pp < SEGS.total - 0.01) { j.tx = (e.clientX / innerWidth - 0.5) * 2; j.ty = (e.clientY / innerHeight - 0.5) * 2 } }
     const awake = () => { if (!document.hidden) j.mend() }

@@ -9,7 +9,9 @@ export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 // { at: 0, out: what a scroll up does there }. tug(k): pulls at that section, k from 0 to 1
 // busy: the way back to the programmes runs (cover.js). Nothing scrolls, and a gesture that still goes on when it ends belongs to it
 // next: shows the programmes over the end of the film, as far as the film is (see Opportunities)
-export const scroll = { lenis: null, guard: null, leap: null, next: null, door: null, tug: null, busy: false }
+// kept: the phone scrolls a section that lies over the end of a film by itself (see `rolls`). Meanwhile the film stays at its end
+// finger: one is on the screen
+export const scroll = { lenis: null, guard: null, leap: null, next: null, door: null, tug: null, busy: false, kept: false, finger: false }
 // Browsers drop a tab in the background to save memory, and load the page again when the visitor returns. Then it goes on
 // where they were, without the intro (`resumed`). A refresh goes there too, but with the intro, which then lands in that place (opening.js).
 // back.to is the place, or null on a fresh visit: the film or App goes there once and clears it.
@@ -56,8 +58,20 @@ const PULL = { wheel: 250, touch: 0.2, rest: 900 } // px of the wheel (three not
 const OUT = { wheel: 90, touch: 0.1 } // on the cover one scroll is enough, as everywhere else in a film
 let pull = 0, beat = 0, came = false, calm // came: this gesture began further down
 const loose = () => { clearTimeout(calm); pull = 0; scroll.tug?.(0) }
+// Nothing in the programmes and the open opportunities follows the scroll, so there a finger scrolls the page as on any other page: the phone does
+// it, smoothly even while the page is busy, and with its own momentum. Only a pull at the top is ours (`hold`). A gesture that comes from
+// further down ends at the top: the film underneath waits (`kept`), and the section stands still over its end, so nobody sees the way back.
+let rolls = null, calmed // rolls: whether the phone does this gesture, null until the finger moves
+const atTop = () => { const edge = scroll.door?.()?.at; if (scroll.kept && edge != null && scrollY < edge) window.scrollTo(0, edge) }
+const rest = () => { clearTimeout(calmed); if (scroll.kept) calmed = setTimeout(() => { if (scroll.finger) return; atTop(); scroll.kept = false }, 140) }
+const roll = (e) => {
+  const kind = e.event.type, door = scroll.door?.()
+  if (kind === 'touchstart') { rolls = null; return false }
+  if (kind === 'touchmove' && rolls === null) scroll.kept = rolls = door?.at != null && !door.out && !scroll.busy && (scrollY > door.at + 1 || e.deltaY >= 0)
+  if (rolls && kind === 'touchend') e.deltaX = e.deltaY = 0 // no momentum of ours on top
+  return rolls && kind === 'touchmove'
+}
 const hold = (e, l) => {
-  if (e.event.target.closest?.('[data-lenis-prevent-touch]') && e.event.type.startsWith('touch')) return // a slider
   const kind = e.event.type, touch = kind.startsWith('touch'), door = scroll.door?.(), edge = door?.at, at = l.targetScroll, now = performance.now(), gap = now - beat
   if (scroll.busy) { came = true; pull = 0; beat = now; e.deltaY = 0; if (e.event.cancelable) e.event.preventDefault(); return }
   if (kind === 'touchstart') { came = false; pull = 0; return }
@@ -85,13 +99,22 @@ const hold = (e, l) => {
 // Smooth scrolling. Inside the trail, `guard` limits how far one flick can jump ahead, so no transition is ever skipped.
 export function startScroll() {
   if (reduced()) return () => {}
-  const l = (scroll.lenis = new Lenis({ lerp: 0.09, syncTouch: true, syncTouchLerp: 0.08, touchInertiaExponent: 1.35, virtualScroll: (e) => { if (e.event.ctrlKey) return true; hold(e, l); const room = e.deltaY && scroll.guard?.(); if (room) { const ahead = l.targetScroll - l.animatedScroll, d = Math.max(-140, Math.min(140, e.deltaY)); e.deltaY = Math.sign(d) === Math.sign(ahead) && Math.abs(ahead) > room ? 0 : d } return true } }))
+  const l = (scroll.lenis = new Lenis({ lerp: 0.09, syncTouch: true, syncTouchLerp: 0.08, touchInertiaExponent: 1.35, virtualScroll: (e) => {
+    if (e.event.ctrlKey) return true
+    const touch = e.event.type.startsWith('touch')
+    if (!touch) scroll.kept = false
+    if (!touch || !e.event.target.closest?.('[data-lenis-prevent-touch]')) { if (touch && roll(e)) return false; hold(e, l) } // not on a slider
+    const room = e.deltaY && scroll.guard?.(); if (room) { const ahead = l.targetScroll - l.animatedScroll, d = Math.max(-140, Math.min(140, e.deltaY)); e.deltaY = Math.sign(d) === Math.sign(ahead) && Math.abs(ahead) > room ? 0 : d }
+    return true
+  } }))
   l.on('scroll', ScrollTrigger.update); const f = (t) => l.raf(t * 1000); gsap.ticker.add(f); gsap.ticker.lagSmoothing(0)
-  return () => { gsap.ticker.remove(f); l.destroy(); scroll.lenis = null }
+  const finger = (e) => { scroll.finger = e.touches.length > 0; rest() }, rolled = () => { if (scroll.kept) { atTop(); rest() } }, on = [['touchstart', finger], ['touchend', finger], ['touchcancel', finger], ['scroll', rolled]]
+  on.forEach(([n, fn]) => addEventListener(n, fn, { passive: true }))
+  return () => { on.forEach(([n, fn]) => removeEventListener(n, fn)); gsap.ticker.remove(f); l.destroy(); scroll.lenis = null }
 }
 // From a programme back to the section of the programmes: Back if the visitor came from there (`up`, set by App), so the history stays short
 export const rise = () => { if (history.state?.up) history.back(); else location.hash = 'opportunities' }
-export const toY = (y, o = {}) => { const l = scroll.lenis; if (!l) return window.scrollTo(0, y); l.resize(); l.scrollTo(y, { duration: 1.2, force: true, ...o }) }
+export const toY = (y, o = {}) => { const l = scroll.lenis; scroll.kept = false; if (!l) return window.scrollTo(0, y); l.resize(); l.scrollTo(y, { duration: 1.2, force: true, ...o }) }
 // A window of a new size, a phone that was turned: the films get another length, so the same place lies at another height, y. go: the film jumps there.
 // Not while somebody types, as some phones count the keyboard as a new size, and not on the way back to the programmes.
 export const stayAt = (y, go) => { if (scroll.busy || Math.abs(y - scrollY) < 1 || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; go(); toY(y, { immediate: true }) }

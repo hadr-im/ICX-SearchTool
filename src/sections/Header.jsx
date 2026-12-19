@@ -4,7 +4,7 @@ import { BRAND } from '../content.js'
 import { pass } from './cover.js'
 
 // The logo, a thin line and the name on the left, one plain link on the right
-export function Bar({ nav, home }) {
+function Bar({ nav, home }) {
   return (
     <div className="flex items-center justify-between gap-4 px-5 py-3 [text-shadow:0_0_18px_rgb(2_11_21/0.45)] md:px-10 md:py-4">
       <a href="#top" onClick={home} className="flex min-h-11 items-center gap-3 whitespace-nowrap md:gap-4">

@@ -116,7 +116,7 @@ function road(m) {
     const x = o.x + o.side * Math.sqrt(Math.max(0, o.R * o.R - (y - o.y) ** 2))
     return pts.reduce((a, q) => { const d = Math.hypot(q[0] - x, q[1] - y); return d < a[0] ? [d, q[2]] : a }, [1e9, 0])[1]
   }
-  m.stops = nodes.map((o, i) => (!i ? [0, near(o, o.y)] : BENEFITS[i - 1]?.shots[1] ? [near(o, o.y - o.R * 0.5), near(o, o.y + o.R * (tall ? 0.15 : 0.5))] : [near(o, o.y), near(o, o.y)]))
+  m.stops = nodes.map((o) => near(o, o.y))
 }
 
 // The coast runs where every stop wants it, but always to the right of the road
@@ -161,7 +161,7 @@ function crossing(m) {
   const { rail, W, stops, u } = m, q = m.pts.reduce((a, p) => { const d = Math.abs(p[1] - rail.y - (p[0] - W / 2) * rail.slope); return d < a[0] ? [d, p] : a }, [1e9])[1]
   Object.assign(rail, { x: q[0], yy: q[1], a: along(m, q[2]).a })
   let at = 0 // how far the drive to the second stop is when the minibus has crossed, 0 to 1
-  while (at < 1 && stops[1][1] + (stops[2][0] - stops[1][1]) * ease(at) < q[2] + 46 * u) at += 0.01
+  while (at < 1 && stops[1] + (stops[2] - stops[1]) * ease(at) < q[2] + 46 * u) at += 0.01
   const meets = (1.5 * W - q[0]) / (1.95 * W), b = 1.06, a = (at + 0.13 - meets * b) / (1 - meets) // the front of the train is at the road a little later
   rail.shut = (t) => ease(clamp((t - at) / 0.07))
   rail.train = (t) => (t - a) / (b - a)
@@ -293,13 +293,13 @@ function scatter(m) {
   m.lights = []
   for (const k of items) if (k.zone === NIGHT && k.kind === 'houses') for (let j = 0; j < 9; j++) m.lights.push({ x: k.x + (roll() - 0.5) * k.q * 1.5, y: k.y + (roll() - 0.5) * k.q * 1.05, r: mix(1.6, 3, roll()) * u, from: mix(0.08, 0.85, roll()), t: roll() * TAU })
   // and the lamps along the road, on both sides. They go on in front of the minibus.
-  const last = nodes[NIGHT], d0 = m.stops[NIGHT][0] - v * 1.1, d1 = m.stops[NIGHT][1] + v * 0.9
+  const last = nodes[NIGHT], d0 = m.stops[NIGHT] - v * 1.1, d1 = m.stops[NIGHT] + v * 0.9
   for (let d = d0, k = 0; d < d1; d += 74 * u, k++) {
     const q = along(m, d), s = (k % 2 ? 1 : -1) * (wide / 2 + 9 * u), x = q.x - Math.sin(q.a) * s, y = q.y + Math.cos(q.a) * s
     if (Math.hypot(x - last.x, y - last.y) > last.r * 1.06) m.lights.push({ x, y, r: 2.7 * u, from: 0.1 + (0.75 * (d - d0)) / (d1 - d0), lamp: true, t: k })
   }
   // a crossing for people, a little before each stop
-  m.zebras = m.stops.slice(1, -1).map(([d]) => along(m, d - (tall ? 96 : 150) * u))
+  m.zebras = m.stops.slice(1, -1).map((d) => along(m, d - (tall ? 96 : 150) * u))
   for (const s of m.streets) if (s.zone === NIGHT) for (const { x, y, s: k } of s.posts) m.lights.push({ x, y: y - k * 8 * u, r: 2.9 * u, from: mix(0.08, 0.7, Math.abs(x - s.near) / (W * 1.1)), lamp: true, street: true, t: x })
   for (const k of items) if (k.kind === 'stand') m.lights.push({ x: k.x, y: k.y - 12 * u, r: 1.6 * u, from: 0.35, lamp: true, t: k.t })
   // clouds between the stops, higher than everything else

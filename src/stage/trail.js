@@ -15,10 +15,10 @@ const ease = (t) => t * t * (3 - 2 * t)
 const out = (t) => 1 - Math.pow(1 - t, 3)
 
 // Scroll distance, in screens. hero: before anything moves, rise: up and to the first stop, leg: to the next stop,
-// fill: the ring of a stop fills and its words appear, hold: they are there, swap: from its first photo to its second, if it has two,
+// fill: the ring of a stop fills and its words appear, hold: they are there,
 // home: from the last stop to the photo of the committee and down into it, tell: its words appear, stay: they are there,
 // leave: the committee fades and the programmes appear over it, in the same place
-const LONG = { hero: 0.08, rise: 1.2, leg: 0.7, fill: 0.45, hold: 0.12, swap: 0.45, home: 1.3, tell: 0.4, stay: 0.12, leave: 0.75 }
+const LONG = { hero: 0.08, rise: 1.2, leg: 0.7, fill: 0.45, hold: 0.12, home: 1.3, tell: 0.4, stay: 0.12, leave: 0.75 }
 const SOON = 0.1 // the ring starts a little before the camera has stopped
 const HIGH = 0.62 // how small the map gets when the camera is at its highest
 // The colour of the ring of each stop: the blue of the tiles, the green of the fields, the sea, warm stone, the sun, the lights of the night
@@ -27,9 +27,9 @@ const RING = ['#58b4d9', '#5ccf5a', '#37d6c4', '#ff9748', '#ffd84f', '#ff6ea6']
 export const SEGS = []
 {
   let at = 0
-  const add = (k, i, beat) => { SEGS.push({ k, i, beat, a: at, b: at + LONG[k] }); at += LONG[k] }
+  const add = (k, i) => { SEGS.push({ k, i, a: at, b: at + LONG[k] }); at += LONG[k] }
   add('hero', 0)
-  for (let i = 0; i < N; i++) { add(i ? 'leg' : 'rise', i); add('fill', i, 0); add('hold', i, 0); if (BENEFITS[i].shots[1]) { add('swap', i); add('hold', i, 1) } }
+  for (let i = 0; i < N; i++) { add(i ? 'leg' : 'rise', i); add('fill', i); add('hold', i) }
   add('home', N)
   add('tell', N)
   add('stay', N)
@@ -41,35 +41,35 @@ const LANDED = ['tell', 'stay', 'leave'] // the camera is down at the committee
 export const where = (p) => { const s = SEGS.find((x) => p <= x.b) || SEGS[SEGS.length - 1]; return { ...s, u: clamp((p - s.a) / (s.b - s.a)) } }
 export const layout = (s) => build(s.W, s.vh, s.tall)
 const drive = (k, u) => ease(k === 'rise' ? seg(u, 0.3, 1) : u) // how the minibus speeds up and slows down between two stops
-// How far the words of stop n are, 0 to 1 for the first text and 1 to 2 for the second. Every photo has a ring of its own, which fills with its text.
-const FILLS = SEGS.filter((s) => s.k === 'fill'), SWAPS = SEGS.filter((s) => s.k === 'swap')
-export const told = (p, n) => { const a = FILLS[n], b = SWAPS.find((s) => s.i === n); return seg(p, a.a - SOON, a.b) + (b ? seg(p, b.a, b.b) : 0) }
+// How far the words of stop n are, 0 to 1. The ring of its photo fills with them.
+const FILLS = SEGS.filter((s) => s.k === 'fill')
+export const told = (p, n) => seg(p, FILLS[n].a - SOON, FILLS[n].b)
 
 // Where the camera is, and how far the minibus has come. The point (fx, fy) of the map lies at (cx, cy) on the screen.
 // s.fall: 1, or less while the camera still comes down at the end of the opening (opening.js)
 export function camera(s, p) { const c = view(s, p); c.s *= s.fall ?? 1; return c }
 function view(s, p) {
-  const { map: m } = s, { k, i, u, beat } = where(p), stop = m.stops[i + 1]
+  const { map: m } = s, { k, i, u } = where(p), stop = m.stops[i + 1]
   const stand = (j) => m.nodes[j + 1].y - m.mid + m.v / 2, still = { cx: m.W / 2, cy: m.v / 2, fx: m.W / 2, s: 1, rot: 0 }
   if (k === 'hero' || k === 'rise') {
     const o = m.nodes[0], t = k === 'hero' ? 0 : u, up = ease(seg(t, 0, 0.5)), on = ease(seg(t, 0.4, 1))
     return {
       cx: mix(s.hx, m.W / 2, up), cy: mix(mix(s.hy, m.v * 0.46, up), m.v / 2, on), fx: mix(o.x, m.W / 2, on), fy: mix(o.y, stand(0), on), rot: 0,
-      s: Math.exp(mix(mix(Math.log(s.hr / o.r), Math.log(HIGH), up), 0, on)), done: mix(m.stops[0][1], stop[0], drive('rise', t)),
+      s: Math.exp(mix(mix(Math.log(s.hr / o.r), Math.log(HIGH), up), 0, on)), done: mix(m.stops[0], stop, drive('rise', t)),
     }
   }
   if (k === 'leg') {
-    const e = ease(u), done = mix(m.stops[i][1], stop[0], e), far = Math.sin(Math.PI * e)
+    const e = ease(u), done = mix(m.stops[i], stop, e), far = Math.sin(Math.PI * e)
     return { ...still, fx: mix(m.W / 2, along(m, done).x, far * 0.22), fy: mix(stand(i - 1), stand(i), e), s: 1 - (m.tall ? 0.1 : 0.15) * far, rot: 0.035 * far * (i % 2 ? 1 : -1), done }
   }
   if (k === 'home' || LANDED.includes(k)) { // the rise, backwards: up and over to the photo, then down into it
     const o = m.nodes[N + 1], h = s.home, t = k === 'home' ? u : 1, on = ease(seg(t, 0, 0.58)), down = ease(seg(t, 0.46, 1))
     return {
       cx: mix(m.W / 2, h.x, down), cy: mix(mix(m.v / 2, m.v * 0.48, on), h.y, down), fx: mix(m.W / 2, o.x, on), fy: mix(stand(N - 1), o.y, on), rot: 0,
-      s: Math.exp(mix(mix(0, Math.log(HIGH), ease(seg(t, 0, 0.5))), Math.log(h.r / o.r), down)), done: mix(m.stops[N][1], stop[0], ease(seg(t, 0, 0.7))),
+      s: Math.exp(mix(mix(0, Math.log(HIGH), ease(seg(t, 0, 0.5))), Math.log(h.r / o.r), down)), done: mix(m.stops[N], stop, ease(seg(t, 0, 0.7))),
     }
   }
-  return { ...still, fy: stand(i), done: mix(stop[0], stop[1], k === 'swap' ? ease(u) : beat) }
+  return { ...still, fy: stand(i), done: stop }
 }
 // How far stop i is from its place on the screen, so its words travel with the map
 export const drift = (s, p, i) => s.map.nodes[i + 1].y - s.map.mid + s.map.v / 2 - camera(s, p).fy
@@ -106,10 +106,10 @@ export function ring(s, color, x, y, r, rim, full, now, alpha = 1, closed = -9) 
 
 export function trail(s, p, now) {
   if (LANDED.includes(where(p).k)) return s.drawHome(now)
-  const { g, W, H, map: m, dpr } = s, c = camera(s, p), { k, i, u, beat } = where(p), rim = m.rim * c.s, cos = Math.cos(c.rot) * c.s, sin = Math.sin(c.rot) * c.s
+  const { g, W, H, map: m, dpr } = s, c = camera(s, p), { k, i, u } = where(p), rim = m.rim * c.s, cos = Math.cos(c.rot) * c.s, sin = Math.sin(c.rot) * c.s
   const point = (x, y) => [c.cx + (x - c.fx) * cos - (y - c.fy) * sin, c.cy + (x - c.fx) * sin + (y - c.fy) * cos]
   const home = k === 'home', dusk = home ? 1 - seg(u, 0.06, 0.6) : i < N - 1 ? 0 : k === 'leg' ? seg(u, 0.12, 0.85) : 1, rise = k === 'rise' ? u : home ? 1 - u : 1 // how far the camera is from a photo that fills the screen
-  for (const b of [BENEFITS[i], BENEFITS[i + 1]]) b?.shots.forEach((x) => s.load(x[0], true))
+  for (const b of [BENEFITS[i], BENEFITS[i + 1]]) if (b) s.load(b.shot[0], true)
   if (i >= N - 1) s.load(COMMITTEE.photo, true)
 
   const onMap = (draw) => { g.save(); g.translate(c.cx, c.cy); g.rotate(c.rot); g.scale(c.s, c.s); g.translate(-c.fx, -c.fy); draw(); g.restore() }
@@ -135,19 +135,16 @@ export function trail(s, p, now) {
   }
   if (rise < 0.32) bus() // it waits beside the photo, and shows as the photo gets smaller
   m.nodes.forEach((o, j) => {
-    const [x, y] = point(o.x, o.y), b = BENEFITS[j - 1], n = j - 1, full = o.r * c.s
+    const [x, y] = point(o.x, o.y), n = j - 1, full = o.r * c.s
     if (y + full * 1.1 < 0 || y - full * 1.1 > H) return
     if (!j) return lift(s, rise, now, x, y, full, rim, heroAt(s, now))
     if (n === N) return lift(s, home ? rise : 1, now, x, y, full, rim, homeAt(s, now))
-    const come = n !== i ? Number(n < i) : k === 'rise' || k === 'leg' ? seg(u, 0.5, 1) : 1, t = n !== i ? Number(n < i) : k === 'swap' ? ease(seg(u, 0, 0.5)) : k === 'hold' ? beat : 0, size = mix(0.74, 1, out(come)), r = full * size
+    const come = n !== i ? Number(n < i) : k === 'rise' || k === 'leg' ? seg(u, 0.5, 1) : 1, size = mix(0.74, 1, out(come)), r = full * size
     seat(g, x, y, r, rim * size)
-    s.drawPhoto(round(s, b.shots[0], x, y, r), b.shots[1] && round(s, b.shots[1], x, y, r), { x, y, r, r0: r, m: t, ...PLAIN, twist: 0.8 * (1 - ease(come)) })
+    s.drawPhoto(round(s, BENEFITS[n].shot, x, y, r), null, { x, y, r, r0: r, m: 0, ...PLAIN, twist: 0.8 * (1 - ease(come)) })
     const seen = told(p, n)
-    b.shots.forEach((_, j) => { // the ring of the second photo starts empty, while the first one fades
-      const full = clamp(seen - j), id = n + '.' + j
-      if (full < 1) s.closed[id] = null; else s.closed[id] ??= now
-      if (!j || seen > 1) ring(s, RING[n], x, y, r, rim * size, full, now, !j && b.shots[1] ? 1 - seg(seen, 1, 1.16) : 1, s.closed[id])
-    })
+    if (seen < 1) s.closed[n] = null; else s.closed[n] ??= now
+    ring(s, RING[n], x, y, r, rim * size, seen, now, 1, s.closed[n])
   })
 
   if (rise >= 0.32) bus()

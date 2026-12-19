@@ -66,10 +66,10 @@ export default function StageSection({ onReady }) {
 
     // ---------- scroll ----------
     const len = () => el.offsetHeight - innerHeight
-    const target = () => clamp((scrollY - el.offsetTop) / len()) * SEGS.total
+    const target = () => (scroll.kept ? 1 : clamp((scrollY - el.offsetTop) / len())) * SEGS.total
     const y = (v) => el.offsetTop + (v / SEGS.total) * len()
-    const inside = () => scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
-    scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'swap', 'tell', 'stay'].includes(where(target()).k) ? CALM : AHEAD) : 0)
+    const inside = () => !scroll.kept && scrollY > el.offsetTop - 2 && scrollY < el.offsetTop + len() - 4
+    scroll.guard = () => (inside() ? innerHeight * (['fill', 'hold', 'tell', 'stay'].includes(where(target()).k) ? CALM : AHEAD) : 0)
 
     scroll.door = () => (p > SEGS.total - 0.02 ? { at: el.offsetTop + len() } : null) // the programmes are there
 
@@ -132,7 +132,7 @@ export default function StageSection({ onReady }) {
       p = to.p
       toY(p < SEGS.total ? y(p) : to.y, { immediate: true })
       // the photos of that place first, then everything appears at once
-      const { i } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : p > HOME.a ? [COMMITTEE.photo] : BENEFITS[i].shots.map((x) => x[0])
+      const { i } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : p > HOME.a ? [COMMITTEE.photo] : [BENEFITS[i].shot[0]]
       el.style.opacity = 0
       Promise.race([Promise.all(need.map((n) => s.load(n))), new Promise((r) => setTimeout(r, 2500))]).then(() => { el.style.opacity = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }) })
     }
@@ -145,7 +145,7 @@ export default function StageSection({ onReady }) {
       const far = over && scrollY > el.offsetTop + len() + innerHeight * 0.5 // on a phone further down the programmes, where the film is off the screen
       spot.p = goal
       spot.place = s.place
-      const a = us ? HOME.a + (HOME.b - HOME.a) * 0.5 : find('fill', n).a - 0.1, near = us ? [COMMITTEE.photo, BENEFITS[n - 1].shots[0][0]] : [n, n + 1, n - 1].flatMap((i) => BENEFITS[i]?.shots[0][0] || HERO[s.place].photo)
+      const a = us ? HOME.a + (HOME.b - HOME.a) * 0.5 : find('fill', n).a - 0.1, near = us ? [COMMITTEE.photo, BENEFITS[n - 1].shot[0]] : [n, n + 1, n - 1].flatMap((i) => BENEFITS[i]?.shot[0] || HERO[s.place].photo)
       const at = far ? (k) => ({ p: goal, fall: 1, end: 0.72 + 0.28 * k })
         : over ? (k) => ({ p: a + (HOME.b - a) * settles(seg(k, 0, 0.72)), fall: falls(seg(k, 0, 0.6), 0.85), end: seg(k, 0.42, 1), mute: true })
         : us ? (k) => ({ p: k < 0.58 ? a + (HOME.b - a) * settles(k / 0.58) : HOME.b + (goal - HOME.b) * sm(seg(k, 0.58, 1)), fall: falls(seg(k, 0, 0.45), 0.85), end: 0 })
@@ -167,8 +167,8 @@ export default function StageSection({ onReady }) {
 
     // ---------- text ----------
     const parts = BENEFITS.map((b, i) => {
-      const a = el.querySelector(`#b-${b.id}`), one = (q) => a.querySelector(q), all = (q) => a.querySelectorAll(q), come = find(i ? 'leg' : 'rise', i)
-      return { a, i, from: come.b, end: SEGS.findLast((s) => s.k === 'hold' && s.i === i).b, lines: all('.mask > span'), one: one('.beat-a'), two: one('.beat-b'), first: all('.beat-a .word'), second: all('.beat-b .word') }
+      const a = el.querySelector(`#b-${b.id}`), come = find(i ? 'leg' : 'rise', i)
+      return { a, i, from: come.b, end: find('hold', i).b, lines: a.querySelectorAll('.mask > span'), words: a.querySelectorAll('.word') }
     })
     // beside the photo, or below it on a phone, always clear of the road
     const us = el.querySelector('#committee'), sink = el.querySelector('.sink'), ours = { veil: us.querySelector('.veil'), say: us.querySelector('.say'), logo: us.querySelector('.sign'), lines: us.querySelectorAll('.mask > span'), words: us.querySelectorAll('.word') }
@@ -190,7 +190,7 @@ export default function StageSection({ onReady }) {
       // The end: the committee fades while its photo comes a little closer, and the programmes appear over it.
       // late: on a phone the page can be past the end before the film is. Then they come anyway.
       const late = clamp((scrollY - el.offsetTop - len()) / (innerHeight * 0.25)), end = pose ? pose.end : Math.max(seg(p, LEAVE.a, LEAVE.b), late), bye = sm(seg(end, 0, 0.45))
-      scroll.next?.(end, p > HOME.b - 0.3 || !!pose?.mute)
+      scroll.next?.(end, p > TELL.b - 0.03 || !!pose?.mute) // prepared while the committee stands still, not while the camera comes down
       ours.say.style.opacity = 1 - bye
       ours.say.style.transform = bye && !still ? `translate3d(0,${bye * -28}px,0)` : 'none'
       cv.current.style.transform = end && !still ? `scale(${1 + 0.07 * sm(end)})` : 'none'
@@ -209,11 +209,7 @@ export default function StageSection({ onReady }) {
         const t = told(p, q.i), left = seg(p, q.end + 0.05, q.end + 0.28)
         set(q.a, 1 - left, still ? 0 : drift(s, p, q.i)) // the words travel with the map
         q.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(t, 0.02 + k * 0.1, 0.38 + k * 0.1))) * 115}%,0)` })
-        say(q.first, seg(t, 0.28, 0.96))
-        if (!q.two) continue
-        const bye = seg(t, 1, 1.22)
-        set(q.one, 1 - bye, still ? 0 : bye * -18)
-        say(q.second, seg(t, 1.2, 1.96))
+        say(q.words, seg(t, 0.28, 0.96))
       }
       // the committee: the words come when the camera is almost down
       const here = p > HOME.a + 0.5 && bye < 1

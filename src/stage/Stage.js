@@ -1,7 +1,7 @@
 // One canvas for the intro, the hero lens and the trail, so nothing ever cuts.
 import { PHOTOS, src } from '../photos.js'
 import { HERO, BENEFITS, COMMITTEE } from '../content.js'
-import { Lens } from './lens.js'
+import { Lens, unpack } from './lens.js'
 import { intro, INTRO, WAIT, OPEN, TEXT } from './intro.js'
 import { trail, layout, where, SEGS, STOPS } from './trail.js'
 import { prepare } from './map.js'
@@ -12,9 +12,6 @@ const sm = (t) => t * t * (3 - 2 * t)
 export { INTRO, WAIT, OPEN, TEXT, SEGS, STOPS }
 
 const CHANGE = 1.1 // seconds to fade to the next place
-
-// Opens a photo away from the animation: from the file the browser does it in the background, from an <img> everything stops meanwhile
-const unpack = (im, size) => fetch(im.src, { cache: 'force-cache' }).then((r) => r.blob()).then((file) => createImageBitmap(file, size)).catch(() => createImageBitmap(im, size))
 
 // The lens of the hero, W wide and v high. The opening stands there too, on every page
 export const heroLens = (W, v, tall) => ({ hx: W / 2, hy: tall ? v * 0.5 - 70 : v * 0.475, hr: tall ? Math.min(W * 0.478, v * 0.28) : Math.min(v * 0.5, W * 0.3) })
@@ -48,10 +45,10 @@ export class Stage {
     // asleep: the film is off the screen. Opening its photos then would only disturb what is on it.
     const pause = async (ms = 60) => { do await new Promise((r) => setTimeout(r, ms)); while (this.asleep) }
     await prepare(this.map, this.dpr, () => pause(12))
-    for (const k of new Set([...HERO.map((h) => h.photo), ...BENEFITS.flatMap((b) => b.shots.map((x) => x[0]))])) { await this.load(k); await pause() }
+    for (const k of new Set([...HERO.map((h) => h.photo), ...BENEFITS.map((b) => b.shot[0])])) { await this.load(k); await pause() }
     for (const h of HERO) { await this.load(h.photo, true); await pause() }
     await this.load(COMMITTEE.photo)
-    for (const x of BENEFITS[0].shots) { await this.load(x[0], true); await pause() }
+    await this.load(BENEFITS[0].shot[0], true)
   }
 
   load(k, big) {
@@ -64,7 +61,7 @@ export class Stage {
     im.src = src(k, big ? Math.min(this.tall ? 1920 : 3840, need) : 960)
     const most = Math.min(2560, Math.round(full * 1.1))
     return (im.done = (this.lens ? new Promise((yes, no) => { im.onload = yes; im.onerror = no }) : im.decode()).then(async () => {
-      im.bits = this.lens ? await unpack(im, im.naturalWidth > most ? { resizeWidth: most, resizeHeight: Math.round(most / (im.naturalWidth / im.naturalHeight)), resizeQuality: 'high' } : {}) : null
+      im.bits = this.lens ? await unpack(im, most) : null
       if (this.playing) await this.free
       im.ok = true
       if (im.bits && (big || !this.hi[k]?.ok)) this.lens.photo(k, im.bits)

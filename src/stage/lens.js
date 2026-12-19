@@ -119,6 +119,14 @@ void main() {
   color = col;
 }`
 
+// Opens a photo away from the animation: from the file the browser does it in the background, from an <img> everything stops meanwhile
+// most: how wide it has to be. Only a much larger photo is made smaller, to save memory, because everything waits for that.
+export const unpack = (im, most = Infinity, w = im.naturalWidth, size = w > most * 1.3 ? { resizeWidth: most, resizeHeight: Math.round((most * im.naturalHeight) / w), resizeQuality: 'high' } : {}) => fetch(im.src, { cache: 'force-cache' }).then((r) => r.blob()).then((file) => createImageBitmap(file, size)).catch(() => createImageBitmap(im, size))
+
+// A drawing on a canvas only happens when somebody looks at it. This lets the graphics card do it now, in the background, so it does not disturb
+// the moment when the picture appears. (Reading a pixel back does the same, but everything waits for it, up to a tenth of a second.)
+export const early = (...all) => all.forEach((cv) => createImageBitmap(cv, 0, 0, 1, 1).then((b) => b.close(), () => {}))
+
 export class Lens {
   // later: prepare the shader in the background and finish in `ready`, so the page never freezes
   constructor(later) {

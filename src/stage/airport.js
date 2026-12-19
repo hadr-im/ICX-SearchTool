@@ -4,7 +4,7 @@
 // Everything gets its place once for the size of the screen, like map.js.
 import { STEPS } from '../content.js'
 import { BLUE, CREAM, INK, RED, SHADE, SKY, SUN, TAU, box, dice, dot, line, oval, put } from './palette.js'
-import { looks, picture, room } from './sprites.js'
+import { looks, room } from './sprites.js'
 import { barriers } from './folk.js'
 import { gulls, water, wind } from './life.js'
 import { draft, keep, skipAt } from './map.js'
@@ -14,7 +14,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const mix = (a, b, t) => a + (b - a) * t
 const ease = (t) => t * t * (3 - 2 * t)
 const ASPHALT = '#3c4a5a', WALL = '#fffdf7', WATER = '#a3d8e2', SHALLOW = '#c3e7ea'
-export const RAIL = 1, BAY = 2 // the step with the railway, and the one with the bridge
+const RAIL = 1, BAY = 2 // the step with the railway, and the one with the bridge
 
 // The land of each step: its colour, a darker tone for patches and grain, what has a place of its own as [kind, where, size, look]
 // (where: 'up' or 'down' of the words, 'any' anywhere in the area) and what fills the rest as [kind, how many, size].
@@ -80,13 +80,13 @@ function road(m) {
 // What the road crosses. The railway comes just before the lens of its step, so the car is over it as the camera arrives. The bay begins in the
 // gap before its step and ends behind its lens, so the words and the lens stand over the water and the road is a long bridge.
 function crossing(m, wave) {
-  const { v, u, W, wide, tall, nodes, L, lane } = m, half = v / 2, lean = tall ? 0 : 0.03
+  const { v, u, W, tall, nodes, L, lane } = m, half = v / 2, lean = tall ? 0 : 0.03
   const x = nodes[RAIL].x - L + lane, at = (y) => x + (y - m.roadAt(x)) * lean, yy = m.roadAt(x), d = along(m.pts, x)
   m.rail = { at, x, yy, d, a: Math.atan2(m.roadAt(x + 8) - m.roadAt(x - 8), 16), tilt: Math.atan(lean), shut: 0, t: null, wait: 0 } // t: where the front of the train is, null: there is none
   const a = m.bands[BAY].at, sx = nodes[BAY].x - L, b = (y) => sx + W * (tall ? 1.1 : 0.955) + wave(y * 1.2, 5) * (tall ? 0.6 : 0.8)
   // only as high as the camera sees between two steps, and filled shapes without a clip: the water is drawn on every frame of the drive
   const TOP = -0.5 * v, LOW = 1.5 * v, strip = (f, g) => { const p = new Path2D(); for (let y = TOP; y <= LOW; y += 24 * u) p.lineTo(f(y), y); for (let y = LOW; y >= TOP; y -= 24 * u) p.lineTo(g(y), y); return p }
-  const shallows = [[42, SHALLOW], [17, '#dcf2f0'], [6.5, '#fff'], [-4.5, '#fff6da']].map(([w, color], i, all) => [color, i === 3 ? [strip((y) => a(y) + w * u, a), strip(b, (y) => b(y) - w * u)] : [strip(a, (y) => a(y) + w * u), strip((y) => b(y) - w * u, b)]])
+  const shallows = [[42, SHALLOW], [17, '#dcf2f0'], [6.5, '#fff'], [-4.5, '#fff6da']].map(([w, color], i) => [color, i === 3 ? [strip((y) => a(y) + w * u, a), strip(b, (y) => b(y) - w * u)] : [strip(a, (y) => a(y) + w * u), strip((y) => b(y) - w * u, b)]])
   // the bridge: the stretch of road over the water, a little of it on the land
   const ends = [a(half * 1.6) - 26 * u, b(half * 1.6) + 26 * u], deck = new Path2D(), under = new Path2D(), piers = []
   m.pts.forEach(([px, py], i) => { if (i % 3 || px < ends[0] || px > ends[1]) return; deck.lineTo(px, py); if (px > ends[0] + 20 * u && px < ends[1] - 20 * u) under.lineTo(px, py) }) // under: its shadow on the water
@@ -218,7 +218,7 @@ const block = (g, x, y, w, h, c = WALL) => { box(g, x + 6, y + 8, w, h, SHADE); 
 const puffs = (g, color) => { g.fillStyle = color; g.beginPath(); for (const [x, y, r] of [[-62, 8, 30], [-28, -10, 40], [18, -14, 46], [58, 4, 34], [0, 14, 40], [84, 16, 20]]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU) } g.fill() }
 
 // An airliner from above, its nose to the right. tail: the colour of its tail. No company: a plane of no airline at all.
-export function jet(g, tail = RED, shadow = 'rgba(30,25,10,.24)', only) {
+function jet(g, tail = RED, shadow = 'rgba(30,25,10,.24)', only) {
   const body = (c, d = 0) => {
     g.fillStyle = c
     g.beginPath() // the wings, swept back

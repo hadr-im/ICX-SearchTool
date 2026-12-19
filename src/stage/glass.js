@@ -2,6 +2,7 @@
 // The photo stands still while the panes travel over it, so each of them always shows the part that is really behind it.
 // No CSS backdrop-filter: that blurs the screen again on every frame, for every pane. Here the blur is painted once, very small, and
 // a pane only moves its copy of it.
+import { early } from './lens.js'
 const sheet = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; return g }
 const SHADE = [[0, 0.7], [0.3, 0.5], [0.65, 0.44], [1, 0.72]] // how dark the photo is from the top to the bottom, so the title can be read
 export const NIGHT = `linear-gradient(${SHADE.map(([at, a]) => `rgb(7 16 24 / ${a}) ${at * 100}%`).join()})`
@@ -37,7 +38,7 @@ export function pictures(im, rect, W, H) {
   SHADE.forEach(([at, a]) => night.addColorStop(at, `rgba(7,16,24,${a})`))
   back.fillStyle = night
   back.fillRect(0, 0, W, H)
-  for (const g of [frost, back]) g.getImageData(0, 0, 1, 1) // painted now, not when it is first seen
+  early(frost.canvas, back.canvas)
   return { W, H, frost: frost.canvas, back: back.canvas }
 }
 

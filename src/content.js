@@ -1,5 +1,4 @@
 // Every word and fact on the site.
-import { allowed } from './photos.js'
 // f: the point of the photo that sits in the centre of the lens. z: zoom. tall: the same for phones, when it needs to differ.
 // sky: how far the photo may slide down when there is only plain sky at its top (the sky is continued).
 export const SITE = 'Hadrumet ICX Searchtool', BRAND = ['Hadrumet', 'ICX Searchtool'] // in the browser tab, and in the navbar
@@ -17,15 +16,14 @@ export const HERO = [
   { photo: 'dusk', f: [0.45, 0.6], z: 1, name: 'Evening in Kantaoui', ar: 'المساء في القنطاوي', line: 'Café terraces and small shops under the palm trees.' },
   { photo: 'fountain', f: [0.52, 0.55], z: 1, name: 'Kantaoui fountain', ar: 'نافورة القنطاوي', line: 'Jets of water lit in every colour after dark.' },
 ]
-// The stops on the trail. shots: one photo for a stop, or two when the second shows another place, each [photo, focus x, focus y, zoom].
-// a: the text with the first photo, b: with the second. ink: dark text, for a light part of the map.
+// The stops on the trail. shot: the photo, [photo, focus x, focus y, zoom]. a: the text, list: what stands under it. ink: dark text, for a light part of the map.
 export const BENEFITS = [
-  { id: 'centre', title: ['Close to', 'everything'], shots: [['aerial', 0.5, 0.45, 1.3]], a: 'Sousse is in the middle of Tunisia, so you can visit a new city every weekend.', list: [['Monastir', '30 min'], ['El Jem', '1 h'], ['Kairouan', '1 h'], ['Tunis', '2 h']] },
-  { id: 'transport', ink: true, title: ['Cheap and easy', 'to get around'], shots: [allowed(['taxis', 0.42, 0.5, 1], ['train', 0.5, 0.5, 1.1])], a: 'You can always find a taxi, bus, metro or louage (shared minibus). Monastir by metro costs about 2 dinars (€0.60).' },
-  { id: 'beaches', title: ['Beautiful', 'beaches'], shots: [['beach', 0.28, 0.35, 1.1]], a: 'Soft sand and clear water, right next to the city. In summer the sea gets as warm as 26 °C.' },
-  { id: 'stones', title: ['Beach, nature', 'and history'], shots: [['ribat', 0.28, 0.15, 1.1]], a: 'You get it all in one place: beaches, nature, an old town protected by UNESCO, and a fortress more than 1,000 years old.' },
-  { id: 'sun', title: ['Sunny most', 'of the year'], shots: [['stalls', 0.47, 0.5, 1]], a: 'Sousse gets about 3,200 hours of sunshine a year. That is almost nine hours a day on average.' },
-  { id: 'night', title: ['Great', 'nightlife'], shots: [allowed(['saloon', 0.43, 0.5, 1], ['concert', 0.5, 0.45, 1.15])], a: 'Sousse has some of the best nightlife in Tunisia. Choose between beach clubs, cafés, pubs and live shows in the open air.' },
+  { id: 'centre', title: ['Close to', 'everything'], shot: ['aerial', 0.5, 0.45, 1.3], a: 'Sousse is in the middle of Tunisia, so you can visit a new city every weekend.', list: [['Monastir', '30 min'], ['El Jem', '1 h'], ['Kairouan', '1 h'], ['Tunis', '2 h']] },
+  { id: 'transport', ink: true, title: ['Cheap and easy', 'to get around'], shot: ['taxis', 0.42, 0.5, 1], a: 'You can always find a taxi, bus, metro or louage (shared minibus). Monastir by metro costs about 2 dinars (€0.60).' },
+  { id: 'beaches', title: ['Beautiful', 'beaches'], shot: ['beach', 0.28, 0.35, 1.1], a: 'Soft sand and clear water, right next to the city. In summer the sea gets as warm as 26 °C.' },
+  { id: 'stones', title: ['Beach, nature', 'and history'], shot: ['ribat', 0.28, 0.15, 1.1], a: 'You get it all in one place: beaches, nature, an old town protected by UNESCO, and a fortress more than 1,000 years old.' },
+  { id: 'sun', title: ['Sunny most', 'of the year'], shot: ['stalls', 0.47, 0.5, 1], a: 'Sousse gets about 3,200 hours of sunshine a year. That is almost nine hours a day on average.' },
+  { id: 'night', title: ['Great', 'nightlife'], shot: ['saloon', 0.43, 0.5, 1], a: 'Sousse has some of the best nightlife in Tunisia. Choose between beach clubs, cafés, pubs and live shows in the open air.' },
 ]
 // Who we are, after the trail
 export const COMMITTEE = {
@@ -44,27 +42,8 @@ export const PROGRAMMES = {
   'global-teacher': { name: 'Global Teacher', color: '#f48924', w: 683, photo: 'fondouk', f: [0.58, 0.55], line: 'Teach in a local school or language centre, and learn as much as your students do.', stay: '9 to 78 weeks', about: 'Global Teacher is an empowering international programme that connects passionate young educators aged 18–30 with teaching opportunities abroad. Through this experience, you’ll inspire students, share knowledge across cultures, and contribute to shaping future generations. Beyond the classroom, you’ll gain invaluable cross-cultural understanding, professional teaching experience, and personal growth. It’s more than just a teaching role.' },
 }
 // The links to the committee's sheets: the addresses of the web apps made from scripts/sheets/web.gs, each ends in /exec. One if both sheets are in
-// the same spreadsheet, otherwise two. While there is none, the site shows the sample rows below.
+// the same spreadsheet, otherwise two.
 export const SHEETS = ['https://script.google.com/macros/s/AKfycbwrxkse2o72BrkyOaCN1IpV77jHsyMHeI_chy2c61eTNMkNcp40C2HUeUuYe2He_8LY/exec']
-// The open opportunities, in the shape of the committee's sheet (one row per opportunity, the same columns).
-// SAMPLE DATA, shown only without a link: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
-// every filter finds something. dates: the column "Fixed / Flexible". jd: the link of the JD booklet, typed in by the committee.
-const ROWS = [
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 5, start: '2027-05-31', end: '2027-06-28', dates: 'Flexible', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '', transport: 'Not provided', computer: '' },
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'atpec', status: 'open', total: 5, available: 2, start: '2027-05-31', end: '2027-06-28', dates: 'Flexible', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '2 meal(s)', transport: 'Provided & Not Covered', computer: 'Provided & Covered', jd: 'https://aiesec.org/' },
-  { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 4, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Provided & Covered', computer: 'Provided & Covered' },
-  { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-05-31', end: '2027-06-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '1 meal(s)', transport: 'Not provided', computer: '' },
-]
-// Global Talent and Global Teacher also say what they pay, and some of them last longer. They have no fee (Selim, 18 December 2026).
-// The salaries and the lengths are made up, like the rest of the last three rows.
-const JOBS = [
-  { salary: 600 }, { salary: 750 }, { salary: 900 },
-  { salary: 1000, project: 'Scale Up! [24 weeks]', end: '2027-11-15' }, { salary: 800, project: 'Fingerprint [12 weeks]', end: '2027-09-22' }, { salary: 650, project: 'Scale Up! [26 weeks]', end: '2027-11-29' },
-]
-const WORK = ROWS.map((o, i) => ({ ...o, fee: null, ...JOBS[i] }))
-export const OPENINGS = { 'global-volunteer': ROWS, 'global-talent': WORK, 'global-teacher': WORK }
 // The filters Selim asked for. The salary is in dinars per month, a short term lasts up to 12 weeks (both confirmed by Selim, 18 December 2026).
 export const PROJECTS = ['Heartbeat', 'Global Classroom', 'Youth for Impact', 'Fingerprint', 'Happy Bus', 'Explorer', 'Raise Your Voice', 'On the Map', 'Skill Up', 'Equify', 'Green Leaders', 'Aquatica', 'Rooted', 'Scale Up', 'Myself My World']
 export const CURRENCY = 'TND', SHORT = 12

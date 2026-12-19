@@ -5,8 +5,5 @@ dist-single
 # photographer and licence unknown, keep it out of the history
 photos-src/sousse-first-version.jpg
 
-# chosen by Selim, waiting for the photographer's permission. Not in the history before that
+# originals sent by Selim, photographers unknown
 photos-src/waiting/
-src/photos.waiting.json
-public/photos/taxis-*.webp
-public/photos/saloon-*.webp

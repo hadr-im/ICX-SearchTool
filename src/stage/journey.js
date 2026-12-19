@@ -4,7 +4,7 @@
 // last step the camera goes down into its photo, which stays behind the open opportunities.
 import { PHOTOS, src } from '../photos.js'
 import { STEPS } from '../content.js'
-import { Lens } from './lens.js'
+import { Lens, unpack } from './lens.js'
 import { Stage } from './Stage.js'
 import { PLAIN, dust, fit, lift, ring, round, seat } from './trail.js'
 import { along } from './map.js'
@@ -61,9 +61,6 @@ export const bare = ({ at: o, floor, mood }) => ({ x: o.x, y: o.y, r: o.r, r0: o
 // The width of the cover photo a page asks for, so the way in can fetch the same file first
 export const coverWidth = (W, H, shot, dpr) => { const need = Math.max(W, H * PHOTOS[shot[0]].r) * dpr * 1.15; return W / H < 0.85 || need < 2500 ? 1920 : Math.min(3840, need) } // (the largest file takes four times the memory, and nobody sees the difference on a normal screen)
 
-// Opens a photo away from the animation (as in Stage.js)
-const unpack = (im, size) => fetch(im.src, { cache: 'force-cache' }).then((r) => r.blob()).then((file) => createImageBitmap(file, size)).catch(() => createImageBitmap(im, size))
-
 export class Journey {
   // shots: [photo, focus x, focus y, zoom] for every step. The first is the photo of the programme, the last fills the screen at the end.
   // given: { lens, photo } from the way in (cover.js): its lens, ready, and the photo of the cover, open and on the graphics card.
@@ -107,7 +104,7 @@ export class Journey {
     im.src = src(k, big ? (first ? coverWidth(this.W, this.H, this.shots[0], this.dpr) : Math.min(this.tall ? 1920 : 3840, need)) : 960)
     const most = Math.min(2560, Math.round(full * 1.1))
     return (im.done = (this.lens ? new Promise((yes, no) => { im.onload = yes; im.onerror = no }) : im.decode()).then(async () => {
-      im.bits = this.lens ? await unpack(im, im.naturalWidth > most ? { resizeWidth: most, resizeHeight: Math.round(most / (im.naturalWidth / im.naturalHeight)), resizeQuality: 'high' } : {}) : null
+      im.bits = this.lens ? await unpack(im, most) : null
       im.ok = true
       if (im.bits && (big || !this.hi[k]?.ok)) this.lens.photo(k, im.bits)
       if (!big) this.soft[k] = true

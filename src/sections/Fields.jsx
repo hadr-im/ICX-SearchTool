@@ -1,5 +1,5 @@
 // Two fields of the sidebar of the opportunities: a dropdown, plain words with an arrow that turn gold (Selim), and a range with two ends
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, ICON, Pane } from './parts.jsx'
 
 // All options lie open in two columns, so nobody scrolls inside a small box while the page scrolls around it.
