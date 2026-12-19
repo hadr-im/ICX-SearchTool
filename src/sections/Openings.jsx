@@ -2,7 +2,7 @@
 // (src/stage/glass.js). A card says only what somebody needs to choose. Selim found the first ones, with a gold lens on each, over-designed.
 import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CURRENCY, PROJECTS, SHORT } from '../content.js'
-import { openNow, wages } from '../openings.js'
+import { inRange, load, openNow, useOpenings, wages } from '../openings.js'
 import { SEGS } from '../stage/journey.js'
 import { reduced } from '../lib.js'
 import Dates from './Dates.jsx'
@@ -19,7 +19,7 @@ const dates = (a, b) => `${day(a, a.slice(0, 4) !== b.slice(0, 4))} – ${day(b,
 const month = (d) => on(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 // What comes with it, as [what, how, is it provided]: the same four on every card, so they can be compared. On the card the icon says what,
 // and one of four wordings says how (Selim): provided and covered, provided and not covered, provided, not provided. An empty cell counts as not provided.
-const given = (v) => (!v || /^(not?\b|0)/i.test(v) ? ['Not provided', false] : [/not covered/i.test(v) ? 'Provided and not covered' : /covered/i.test(v) ? 'Provided and covered' : 'Provided', true])
+const given = (text) => { const v = (text || '').split(' - ')[0]; return !v || /^(not?\b|0)/i.test(v) ? ['Not provided', false] : [/not covered/i.test(v) ? 'Provided and not covered' : /covered/i.test(v) ? 'Provided and covered' : 'Provided', true] }
 // The sheet gives a number for the meals: "2 meal(s)". Without any it says 0 (Selim)
 const meals = (v) => { const n = parseInt(v, 10) || 0; return !n && /^provided/i.test(v) ? given(v) : [`${n} meal${n === 1 ? '' : 's'} per day`, n > 0] }
 const extras = (o, id) => [
@@ -33,21 +33,23 @@ const extras = (o, id) => [
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '') // the sheet writes "Scale Up!"
 const weeks = (o) => Math.round((on(o.end) - on(o.start)) / 6048e5)
 const pay = (v) => `${v} ${CURRENCY}`
+// "Scale Up! [4 weeks]" has its length in the title. The titles of Talent and Teacher have none, there it comes from the dates
+const lasts = (o, said) => { const n = parseInt(said, 10) || weeks(o); return said && !/^\d+ weeks?$/i.test(said) ? said : n > 0 ? `${n} week${n === 1 ? '' : 's'}` : '' }
 const sheet = (id) => {
-  const gv = id === 'global-volunteer', rows = openNow(id).map((o, i) => {
-    const [, name, length = ''] = o.project.match(/^(.*?)\s*(?:\[(.+)\])?$/), gives = extras(o, id)
-    return { ...o, key: i, name, length, gives, has: [...gives.filter(([, , yes]) => yes).map(([k]) => k), ...(/flexible/i.test(o.dates) ? ['Flexible dates'] : [])], jd: /^https?:/i.test(o.jd) ? o.jd : '', words: [name, o.provider, length, month(o.start), month(o.end)].join(' ').toLowerCase() }
+  const gv = id === 'global-volunteer', now = openNow(id), rows = (now || []).map((o, i) => {
+    const [, name, said = ''] = o.project.match(/^(.*?)\s*(?:\[(.+)\])?$/), length = lasts(o, said), gives = extras(o, id)
+    return { ...o, key: o.id ?? i, name, length, gives, has: [...gives.filter(([, , yes]) => yes).map(([k]) => k), ...(/flexible/i.test(o.dates) ? ['Flexible dates'] : [])], jd: /^https?:/i.test(o.jd) ? o.jd : '', words: [name, o.provider, length, month(o.start), month(o.end)].join(' ').toLowerCase() }
   })
   const groups = [
     { id: 'gives', title: 'Benefits', every: true, options: [...(gv ? ['Transportation', 'Meals', 'Computer'] : ['Accommodation', 'Meals', 'Transportation', 'Computer']), 'Flexible dates'], fits: (o, v) => o.has.includes(v) },
     gv ? { id: 'project', title: 'Project', options: PROJECTS, fits: (o, v) => plain(o.name) === plain(v) } : { id: 'length', title: 'Duration', options: ['Short term', 'Mid term'], fits: (o, v) => (weeks(o) > SHORT) === (v === 'Mid term') },
   ]
-  return { rows, groups, pays: wages(rows) }
+  return { rows, groups, pays: wages(rows), known: !!now }
 }
 // Inside a group one match is enough, but whoever ticks two things that are provided wants both
 const passes = (o, picked, groups) => groups.every((g) => { const l = picked[g.id]; return !l?.length || (g.every ? l.every((v) => g.fits(o, v)) : l.some((v) => g.fits(o, v))) })
 const says = (o, query) => query.toLowerCase().split(/\s+/).every((w) => o.words.includes(w))
-const paid = (o, wage) => !wage || (o.salary >= wage[0] && o.salary <= wage[1]) // null: the whole range
+const paid = (o, wage) => !wage || (inRange(o) && o.salary >= wage[0] && o.salary <= wage[1]) // null: the whole range
 // The stay has to lie between the two dates
 const between = (o, from, to) => (!from || o.start >= from) && (!to || o.end <= to)
 
@@ -73,7 +75,7 @@ function Card({ o, n }) {
           {!o.salary && flexible}
           <Fact icon="host" className={o.salary ? '@[30.5rem]:order-2' : ''}>{[o.provider, !/^open$/i.test(o.status) && o.status].filter(Boolean).join(', ')}</Fact>
           {o.length ? <Fact icon="length" className={o.salary ? '@[30.5rem]:order-1' : ''}>{o.length}</Fact> : <span />}
-          {o.salary && <Fact icon="salary" title="Salary" className="col-span-full @[30.5rem]:order-2 @[30.5rem]:col-span-1"><span className="sr-only">Salary: </span>{pay(o.salary)} per month</Fact>}
+          {o.salary && <Fact icon="salary" title="Salary" className="col-span-full @[30.5rem]:order-2 @[30.5rem]:col-span-1"><span className="sr-only">Salary: </span>{o.unit ? `${o.salary} ${o.unit}` : `${pay(o.salary)} per month`}</Fact>}
           {o.gives.map(([k, how, yes]) => <Fact key={k} icon={k} title={k} off={!yes} className="col-span-full @[30.5rem]:order-3 @[30.5rem]:col-span-1"><span className="sr-only">{k}: </span>{how}</Fact>)}
         </span>
         <span className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3.5 pt-3.5">
@@ -92,7 +94,7 @@ function Card({ o, n }) {
 const NONE = { from: '', to: '' }
 
 export default function Openings({ id: programme }) {
-  const { rows, groups, pays } = useMemo(() => sheet(programme), [programme])
+  const data = useOpenings(), { rows, groups, pays, known } = useMemo(() => sheet(programme), [programme, data])
   const [query, setQuery] = useState(''), [when, setWhen] = useState(NONE), [picked, setPicked] = useState({}), [wage, setWage] = useState(null), [open, setOpen] = useState(false)
   const list = useRef(), was = useRef(null), id = useId(), words = useDeferredValue(query.trim())
   const found = useMemo(() => rows.filter((o) => says(o, words) && between(o, when.from, when.to) && paid(o, wage)), [rows, words, when, wage]), shown = useMemo(() => found.filter((o) => passes(o, picked, groups)), [found, picked, groups])
@@ -116,7 +118,7 @@ export default function Openings({ id: programme }) {
   const choose = (g, v) => { before(); setPicked((p) => ({ ...p, [g.id]: v ? [v] : [] })) }
   const range = (v) => { before(); setWage(v[0] > pays.min || v[1] < pays.max ? v : null) }
   const clear = () => { before(); setPicked({}); setWage(null); setWhen(NONE); setQuery('') }
-  const count = `${shown.length} ${shown.length === 1 ? 'opportunity' : 'opportunities'}`
+  const count = known ? `${shown.length} ${shown.length === 1 ? 'opportunity' : 'opportunities'}` : ''
 
   const some = (g, v) => found.some((o) => passes(o, picked, g.every ? groups : groups.filter((x) => x !== g)) && g.fits(o, v)) // would it leave anything
   const boxes = (g) => (
@@ -196,14 +198,15 @@ export default function Openings({ id: programme }) {
                 {shown.map((o, i) => <Card key={o.key} o={o} n={3 + Math.min(i, 6)} />)}
               </ul>
               {!rows.length && (
-                <div className="pointer-events-auto relative rounded-[1.25rem] p-7">
+                <div className="come relative rounded-[1.25rem] p-7" style={{ '--n': 3 }}>
                   <Pane />
-                  <p className="relative font-display text-[1.5rem] font-[600] leading-tight">Nothing is open right now</p>
-                  <p className="relative mt-2 text-white/85">New opportunities appear here as soon as they open.</p>
+                  <p className="relative font-display text-[1.5rem] font-[600] leading-tight">{known ? 'Nothing is open right now' : data?.failed ? 'The opportunities did not load' : 'One moment'}</p>
+                  <p className="relative mt-2 text-white/85">{known ? 'New opportunities appear here as soon as they open.' : data?.failed ? 'Check your connection and try again.' : 'The open opportunities are on their way.'}</p>
+                  {!known && data?.failed && <button type="button" onClick={load} className="btn btn-white relative mt-5">Try again</button>}
                 </div>
               )}
               {rows.length > 0 && !shown.length && (
-                <div className="pointer-events-auto relative rounded-[1.25rem] p-7">
+                <div className="come relative rounded-[1.25rem] p-7">
                   <Pane />
                   <p className="relative font-display text-[1.5rem] font-[600] leading-tight">Nothing matches that</p>
                   <p className="relative mt-2 text-white/85">Try another word, or take off a filter.</p>

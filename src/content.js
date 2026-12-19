@@ -43,10 +43,12 @@ export const PROGRAMMES = {
   'global-talent': { name: 'Global Talent', color: '#0cb9c1', w: 677, photo: 'beacon', f: [0.5, 0.6], line: 'Take an internship in a Tunisian company and build your career by the sea.', stay: '6 to 78 weeks', about: 'Global Talent is a transformative internship experience designed for ambitious young professionals aged 18–30. We connect emerging talent with world-class opportunities, fostering career development, cross-cultural collaboration, and global networking in today’s interconnected business landscape.' },
   'global-teacher': { name: 'Global Teacher', color: '#f48924', w: 683, photo: 'fondouk', f: [0.58, 0.55], line: 'Teach in a local school or language centre, and learn as much as your students do.', stay: '9 to 78 weeks', about: 'Global Teacher is an empowering international programme that connects passionate young educators aged 18–30 with teaching opportunities abroad. Through this experience, you’ll inspire students, share knowledge across cultures, and contribute to shaping future generations. Beyond the classroom, you’ll gain invaluable cross-cultural understanding, professional teaching experience, and personal growth. It’s more than just a teaching role.' },
 }
+// The links to the committee's sheets: the addresses of the web apps made from scripts/sheets/web.gs, each ends in /exec. One if both sheets are in
+// the same spreadsheet, otherwise two. While there is none, the site shows the sample rows below.
+export const SHEETS = []
 // The open opportunities, in the shape of the committee's sheet (one row per opportunity, the same columns).
-// SAMPLE DATA, not real yet: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
-// every filter finds something. dates: the column "Fixed / Flexible". jd: the link of the JD booklet, typed in by the
-// committee. Replace all of it with the sheet before publishing.
+// SAMPLE DATA, shown only without a link: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
+// every filter finds something. dates: the column "Fixed / Flexible". jd: the link of the JD booklet, typed in by the committee.
 const ROWS = [
   { project: 'Scale Up! [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 6, available: 3, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },
   { project: 'Fingerprint [4 weeks]', link: 'https://aiesec.org/', provider: 'So cute', status: 'open', total: 1, available: 1, start: '2027-06-30', end: '2027-07-28', dates: '', fee: 102, discount: null, accommodation: 'Provided & Covered', food: '0 meal(s)', transport: 'Not provided', computer: '', jd: 'https://aiesec.org/' },

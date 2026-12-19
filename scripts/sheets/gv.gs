@@ -74,6 +74,11 @@ function GET_OPPORTUNITIES() {
   // ── 1. Read the IDs currently in the sheet ──────────────────────────────
   let sheetIds = readSheetIds_(sheet);
 
+  // An empty answer would delete every row, and with them all that was typed in by hand
+  if (rows.length === 0 && sheetIds.some(id => id !== "")) {
+    throw new Error("EXPA returned no open opportunity, so nothing was changed. If that is right, empty the sheet by hand.");
+  }
+
   // ── 2. First run only: column A is empty, so stamp IDs positionally ─────
   //      (assumes the sheet is currently in the same order as the API)
   if (sheetIds.length > 0 && sheetIds.every(id => id === "")) {

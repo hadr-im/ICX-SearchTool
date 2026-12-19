@@ -30,7 +30,16 @@ const halves = (t) => {
 // The film of a programme page: the cover in the manner of the committee, the steps on the map of the way in, and the dive
 // into the last photo, which stays behind what comes next (children) until it has passed.
 export default function ProgrammeFilm({ id, p, shots, free, children }) {
-  const root = useRef(), cv = useRef(), track = useRef(), count = useRef()
+  const root = useRef(), cv = useRef(), track = useRef(), count = useRef(), knew = useRef(free)
+  // the sheet answers after the page has come, or with another number than last time
+  useEffect(() => {
+    if (knew.current === free) return
+    const first = knew.current == null
+    knew.current = free
+    gsap.killTweensOf(count.current)
+    if (first && !reduced()) gsap.fromTo(count.current, { textContent: 0 }, { textContent: free, duration: 1.1, ease: 'power2.out', snap: { textContent: 1 } })
+    else count.current.textContent = free
+  }, [free])
   useEffect(() => {
     // coming: from the opportunities, under the way in, which hands over its lens and the photo of the cover, ready
     const still = reduced(), el = root.current, j = new Journey(cv.current, shots, p.color, pass.on ? pass.gift : null)
@@ -240,7 +249,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
         .from('h1 .name', { opacity: 0, filter: 'blur(14px)', duration: 1.4, ease: 'power2.out', clearProps: 'filter' }, 0.22)
         .from('.words p', { opacity: 0, y: 16, duration: 0.6, ease: 'power2.out' }, 0.75)
         .from('.free .in', { opacity: 0, scale: 0.9, duration: 0.7, ease: 'power2.out' }, 0.8)
-        .from(count.current, { textContent: 0, duration: 1.3, ease: 'power2.out', snap: { textContent: 1 } }, 0.9)
+      if (free) gsap.fromTo(count.current, { textContent: 0 }, { textContent: free, duration: 1.3, delay: 1.15, ease: 'power2.out', snap: { textContent: 1 } })
     }, el)
     return () => {
       dead = true

@@ -245,13 +245,13 @@ function build({ id, photo, scene, o: [x0, y0, r0], b: [bl, bt, S], wall, W, V, 
     gold.clearRect(home.x - half - 1, home.y - half - 1, half * 2 + 2, half * 2 + 2)
     lens.size(W, H, dpr)
     lens.draw(gold, { ...way, rot: (performance.now() / 1000) * 0.022, span: look.span, glint: look.glint, frame: look.alpha })
-    count.textContent = Math.round(look.n)
+    count.textContent = free == null ? '' : Math.round(look.n)
   }
   const line = gsap.timeline({ paused: true, onUpdate: draw })
     .to(look, { alpha: 1, duration: 0.3 * brisk, ease: 'none' }, 0.1 * brisk)
     .to(look, { span: 1, duration: 0.8 * brisk, ease: 'power2.out' }, 0.1 * brisk)
     .to(look, { glint: -1.2, duration: 0.9 * brisk, ease: 'sine.inOut' }, 0.15 * brisk)
-    .to(look, { n: free, duration: 0.7 * brisk, ease: 'power2.out' }, 0.25 * brisk)
+    .to(look, { n: free || 0, duration: 0.7 * brisk, ease: 'power2.out' }, 0.25 * brisk)
   if (!back) { lens.size(W, H, dpr); lens.draw(gold, { ...way, frame: 0.004, span: 0.25 }); count.textContent = 0 } // the first drawing of the frame, for the same reason
   return { box, runs, line, look, draw, F, kill: () => { line.kill(); root.unmount(); box.remove() } }
 }

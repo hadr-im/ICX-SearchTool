@@ -19,13 +19,13 @@ export const Say = ({ id, p }) => (
   </div>
 )
 
-// How many places are free, in the middle of the lens. `hold` gives it the size of the lens, and a transform puts it there.
+// How many places are free (null: not known yet), in the middle of the lens. `hold` gives it the size of the lens, and a transform puts it there.
 export const Free = ({ free, count }) => (
   <a href="#open-now" className="free group invisible absolute left-0 top-0 grid place-items-center text-center text-white will-change-transform [--r:100px]">
-    <span className="in relative grid size-full place-items-center rounded-full [text-shadow:0_2px_22px_rgb(0_0_0/0.5),0_1px_3px_rgb(0_0_0/0.3)]">
-      <span>
+    <span data-wait={free == null ? '1' : undefined} className="in relative grid size-full place-items-center rounded-full [text-shadow:0_2px_22px_rgb(0_0_0/0.5),0_1px_3px_rgb(0_0_0/0.3)]">
+      <span className="transition-opacity duration-500 in-data-wait:opacity-0">
         <span ref={count} className="count block font-display text-[calc(var(--r)*0.6)] font-[600] leading-[0.82]">{free}</span>
-        <span className="mt-[calc(var(--r)*0.05)] block text-[max(0.72rem,calc(var(--r)*0.095))] leading-tight text-white/90">slots<br />available now</span>
+        <span className="mt-[calc(var(--r)*0.05)] block text-[max(0.72rem,calc(var(--r)*0.095))] leading-tight text-white/90">{free === 1 ? 'slot' : 'slots'}<br />available now</span>
       </span>
     </span>
   </a>
