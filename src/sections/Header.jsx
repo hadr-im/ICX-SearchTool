@@ -17,7 +17,7 @@ export function Bar({ nav, home }) {
   )
 }
 
-// Steps aside while you read down the page, comes back as soon as you scroll up
+// Steps aside while you read down the page, comes back as soon as you scroll up. Over the open opportunities it stays, like their title and the search
 export default function Header({ nav, show, film: name = 'top' }) {
   const ref = useRef()
   useEffect(() => {
@@ -25,8 +25,8 @@ export default function Header({ nav, show, film: name = 'top' }) {
     const onScroll = () => {
       const n = scrollY, film = document.getElementById(name), end = film ? film.offsetHeight - innerHeight : 0, tail = (film?.dataset.tail || 0) * innerHeight, past = film && n > end + innerHeight * 0.1, trail = film && n > innerHeight * 0.3 && n < end - tail - innerHeight * 0.5
       if (Math.abs(n - y) < 6) return
-      ref.current.dataset.away = past && n > y && !pass.back ? '1' : ''
-      ref.current.dataset.solid = past || trail ? '1' : '' // the map is bright and the logo is white: a soft shade comes from the top, like the one of the hero
+      ref.current.dataset.away = past && n > y && !pass.back && name === 'top' ? '1' : ''
+      ref.current.dataset.solid = (past && name === 'top') || trail ? '1' : '' // the map is bright and the logo is white: a soft shade comes from the top, like the one of the hero
       y = n
     }
     addEventListener('scroll', onScroll, { passive: true })

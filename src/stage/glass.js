@@ -44,6 +44,24 @@ export function pictures(im, rect, W, H) {
 export class Glass {
   constructor(root) {
     this.panes = root.getElementsByClassName('frost') // live: the cards come and go with the filters
+    this.lid = root.querySelector('.lid')
+  }
+
+  // The lid shows the photo as it is behind the cards, so that they vanish under the title. on: something has scrolled there
+  cover(pics, on) {
+    const { lid } = this, cv = lid.firstChild
+    if (lid.on !== on) lid.toggleAttribute('data-on', (lid.on = on))
+    if (!on) return
+    const b = lid.getBoundingClientRect(), tall = Math.min(pics.H, Math.ceil(b.height) + 40)
+    if (cv.from !== pics || cv.height < tall) {
+      cv.from = pics
+      cv.width = pics.back.width
+      cv.height = tall
+      cv.getContext('2d').drawImage(pics.back, 0, 0)
+      Object.assign(cv.style, { width: `${pics.W}px`, height: `${tall}px` })
+    }
+    const at = `translate(${-b.left.toFixed(1)}px,${-b.top.toFixed(1)}px)`
+    if (cv.at !== at) cv.style.transform = cv.at = at
   }
 
   // Called on every frame while the panes can be on the screen. It only does something for those that moved.

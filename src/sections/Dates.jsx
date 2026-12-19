@@ -61,10 +61,10 @@ export default function Dates({ when, rows, onChange }) {
     return () => removeEventListener('pointerdown', away)
   }, [open])
   return (
-    <div ref={root} role="group" aria-label="Dates" className="relative mt-4 min-w-0 low:mt-2 self-start">
+    <div ref={root} role="group" aria-label="Dates" className="relative mt-4 min-w-0 low:mt-2 tight:mt-1 self-start">
       {Object.entries(KINDS).map(([k, { name, short }]) => (
-        <div key={k} className="flex min-h-10 items-center max-xl:min-h-11 low:min-h-8">
-          <button ref={(n) => { buttons.current[k] = n }} type="button" aria-expanded={open === k} aria-controls={id} onClick={() => setOpen(open === k ? null : k)} className="pick flex min-h-10 items-center gap-2.5 text-left max-xl:min-h-11 low:min-h-8">
+        <div key={k} className="flex min-h-10 items-center max-xl:min-h-11 low:min-h-8 tight:min-h-7">
+          <button ref={(n) => { buttons.current[k] = n }} type="button" aria-expanded={open === k} aria-controls={id} onClick={() => setOpen(open === k ? null : k)} className="pick flex min-h-10 items-center gap-2.5 text-left max-xl:min-h-11 low:min-h-8 tight:min-h-7">
             <Icon d={ICON.dates} className="-ml-0.5 size-[1.35rem] shrink-0 text-sun" />
             <span className="whitespace-nowrap">{when[k] ? <><span className="text-white/80">{short} </span>{say(when[k], { day: 'numeric', month: 'short', year: 'numeric' })}</> : `Pick ${name}`}</span>
           </button>

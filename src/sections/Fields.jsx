@@ -1,4 +1,4 @@
-// Two fields of the sidebar of the opportunities, in the glass and gold of the cards: a dropdown and a range with two ends
+// Two fields of the sidebar of the opportunities: a dropdown, plain words with an arrow that turn gold (Selim), and a range with two ends
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, ICON, Pane } from './parts.jsx'
 
@@ -9,8 +9,8 @@ export function Choose({ label, hint, value, options, onChange }) {
   const close = () => { setOpen(false); button.current.focus({ preventScroll: true }) }
   useLayoutEffect(() => {
     if (!open) return
-    const l = list.current, b = root.current.getBoundingClientRect(), h = l.offsetHeight + 12
-    setUp(getComputedStyle(l).position === 'absolute' && b.bottom + h > innerHeight && b.top - h > 80)
+    const l = list.current, b = root.current.getBoundingClientRect(), h = l.offsetHeight + 34 // above the name of the field
+    setUp(getComputedStyle(l).position === 'absolute' && b.bottom + h > innerHeight && b.top - h > (parseFloat(getComputedStyle(l).getPropertyValue('--head')) || 72))
     ;(l.querySelector('[aria-selected="true"]') || l.querySelector('[role="option"]')).focus({ preventScroll: true })
     const away = (e) => { if (!root.current.contains(e.target)) setOpen(false) }
     addEventListener('pointerdown', away)
@@ -27,17 +27,16 @@ export function Choose({ label, hint, value, options, onChange }) {
     all[to]?.focus({ preventScroll: true })
   }
   return (
-    <div ref={root} className="relative mt-2.5">
-      <div className="field relative">
-        <Pane />
-        <button ref={button} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-label={value ? `${label}: ${value}` : hint} onClick={() => setOpen(!open)} className="relative flex h-11 w-full items-center rounded-[0.7rem] pl-3.5 pr-10 text-left">
+    <div ref={root} className="relative">
+      <div className="flex items-center">
+        <button ref={button} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-label={value ? `${label}: ${value}` : hint} onClick={() => setOpen(!open)} data-open={open ? '1' : undefined} className="pick flex min-h-10 min-w-0 items-center gap-2 text-left data-open:text-sun max-xl:min-h-11 low:min-h-8 tight:min-h-7">
           <span className="truncate">{value || hint}</span>
-          <Icon d={ICON.down} className={`absolute right-3 size-5 text-sun transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+          <Icon d={ICON.down} className={`size-5 shrink-0 text-sun transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </button>
-        {value && <button type="button" aria-label={`Remove ${value}`} onClick={() => { onChange(''); button.current.focus({ preventScroll: true }) }} className="absolute right-9 top-0 grid h-11 w-8 place-items-center text-white/80 hover:text-white"><Icon d={ICON.close} className="size-4" /></button>}
+        {value && <button type="button" aria-label={`Remove ${value}`} onClick={() => { onChange(''); button.current.focus({ preventScroll: true }) }} className="-mr-2 ml-1 grid h-10 w-8 shrink-0 place-items-center text-white/80 hover:text-white max-xl:size-11"><Icon d={ICON.close} className="size-4" /></button>}
       </div>
       {open && (
-        <div ref={list} id={id} role="listbox" aria-label={label} onKeyDown={keys} data-up={up ? '1' : undefined} className={`calendar z-20 rounded-[1.25rem] p-2.5 [text-shadow:none] max-sm:relative max-sm:mt-2 sm:absolute sm:w-[21.5rem] sm:max-xl:right-0 xl:left-0 ${up ? 'sm:bottom-full sm:mb-2' : 'sm:top-full sm:mt-2'}`}>
+        <div ref={list} id={id} role="listbox" aria-label={label} onKeyDown={keys} data-up={up ? '1' : undefined} className={`calendar z-20 rounded-[1.25rem] p-2.5 [text-shadow:none] max-sm:relative max-sm:mt-2 sm:absolute sm:w-[21.5rem] sm:max-xl:right-0 xl:left-0 ${up ? 'sm:bottom-full sm:mb-7' : 'sm:top-full sm:mt-2'}`}>
           <Pane />
           <div role="presentation" className="relative grid grid-cols-[repeat(auto-fit,minmax(7.2rem,1fr))]">
             {options.map(([v, some]) => <button key={v} type="button" role="option" tabIndex={-1} aria-selected={v === value} onClick={() => { onChange(v === value ? '' : v); close() }} className={`option min-h-9 rounded-md px-3 text-left leading-tight max-xl:min-h-11 max-sm:px-2 max-sm:text-[0.9rem] ${some || v === value ? '' : 'text-white/65'}`}>{v}</button>)}

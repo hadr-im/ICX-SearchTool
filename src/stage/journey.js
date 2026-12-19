@@ -66,7 +66,8 @@ const unpack = (im, size) => fetch(im.src, { cache: 'force-cache' }).then((r) =>
 
 export class Journey {
   // shots: [photo, focus x, focus y, zoom] for every step. The first is the photo of the programme, the last fills the screen at the end.
-  // given: { lens, photo } from the way in (cover.js): its lens, ready, and the photo of the cover, open and on the graphics card
+  // given: { lens, photo } from the way in (cover.js): its lens, ready, and the photo of the cover, open and on the graphics card.
+  // { hush } while the opening plays: the page loads what it needs first, and calls `rest` when the camera has landed
   constructor(cv, shots, color, given) {
     this.cv = cv
     this.g = cv.getContext('2d', { alpha: false })
@@ -81,9 +82,9 @@ export class Journey {
     this.shots = shots
     this.color = color
     this.dirty = true
-    try { this.lens = given?.lens && !given.lens.lost ? given.lens : new Lens() } catch { this.lens = null }
+    try { this.lens = given?.lens && !given.lens.lost ? given.lens : new Lens(given?.hush) } catch { this.lens = null }
     this.resize()
-    this.rest()
+    if (!given?.hush) this.rest()
   }
 
   // The photo of the cover first, then the others one at a time, and the pictures of the map
@@ -141,7 +142,9 @@ export class Journey {
 
   // The point (fx, fy) of the map lies at (cx, cy) on the screen. done: how far the minibus has come.
   // The steps stand in a row, so the camera travels sideways, as if the page scrolled to the right.
-  camera(p) {
+  // fall: 1, or less while the camera still comes down at the end of the opening (opening.js)
+  camera(p) { const c = this.view(p); c.s *= this.fall ?? 1; return c }
+  view(p) {
     const m = this.map, { k, i, u } = where(p), stand = (j) => m.nodes[j].x - m.L + m.W / 2, still = { cx: m.W / 2, cy: m.v / 2, fy: m.v / 2, s: 1, rot: 0 }
     if (k === 'cover' || k === 'rise') { // the cover lens settles into its place on the map, and the camera breathes out a little on the way
       const o = m.nodes[0], h = this.home, t = k === 'cover' ? 0 : u, e = ease(seg(t, 0.12, 1))

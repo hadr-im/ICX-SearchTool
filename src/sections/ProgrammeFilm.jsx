@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { STEPS } from '../content.js'
-import { ScrollTrigger, gsap, reduced, rise, scroll, stayAt, toY } from '../lib.js'
+import { back, gsap, reduced, rise, scroll, stayAt, toY } from '../lib.js'
 import { Journey, SEGS, STOPS, told, where } from '../stage/journey.js'
 import { Glass, NIGHT, pictures } from '../stage/glass.js'
 import { COME } from './Openings.jsx'
 import { exit, pass, warmBack } from './cover.js'
 import { Free, hold, Say, Tint } from './CoverWords.jsx'
+import { prepare } from '../stage/airport.js'
+import { breathe, closest, descent, falls, opening, settles } from './opening.js'
 
 const CAP = 1.6 // screens per second, the top speed of the film
 const AHEAD = 0.3, CALM = 0.2 // how far ahead one scroll gesture can jump, in screens. CALM: while a ring fills
@@ -14,6 +16,7 @@ const NEAR = 0.004 // too faint to see, but the browser has it ready when it is 
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const seg = (t, a, b) => clamp((t - a) / (b - a))
 const out = (t) => 1 - Math.pow(1 - t, 3)
+const sm = (t) => t * t * (3 - 2 * t)
 const holds = (p) => SEGS.find((s) => s.k === 'hold' && p >= s.a && p <= s.b)
 const RISE = SEGS.find((s) => s.k === 'rise'), DIVE = SEGS.find((s) => s.k === 'dive'), ALL = [0, ...STOPS, SEGS.total]
 
@@ -42,7 +45,8 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
   }, [free])
   useEffect(() => {
     // coming: from the opportunities, under the way in, which hands over its lens and the photo of the cover, ready
-    const still = reduced(), el = root.current, j = new Journey(cv.current, shots, p.color, pass.on ? pass.gift : null)
+    const still = reduced(), el = root.current, j = new Journey(cv.current, shots, p.color, pass.on ? pass.gift : opening.on ? { hush: true } : null)
+    let landing = null, pose = null // the end of the opening (opening.js), when it lands here
     let coming = pass.on, raf, idle, from = null, heard = 0, held = false, last = 0, pp = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, drawn = 0, top = 0, long = 0, lastY = scrollY, R0 = 100
     const touch = matchMedia('(pointer: coarse)').matches
     j.still = still
@@ -89,7 +93,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     }
     onScroll.t = 0
     const key = (e) => {
-      if (!inside() || /INPUT|SELECT/.test(e.target.tagName) || (e.key === ' ' && e.target.tagName === 'BUTTON')) return
+      if (!inside() || opening.on || /INPUT|SELECT/.test(e.target.tagName) || (e.key === ' ' && e.target.tagName === 'BUTTON')) return
       const up = ['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey), down = !up && ['ArrowDown', 'PageDown', ' '].includes(e.key)
       if (!down && !up) return
       e.preventDefault()
@@ -118,9 +122,9 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       const m = j.map // after resize, which plans a new one for a new size
       R0 = j.home.r
       hold(num, R0)
-      for (const { a } of parts) {
-        if (m.tall) Object.assign(a.style, { top: `${m.mid + m.R + m.wide / 2 + 14}px`, left: '20px', right: '16px', translate: 'none' })
-        else Object.assign(a.style, { top: `${m.mid}px`, left: `${m.W * 0.05}px`, right: `${m.W - (m.L - m.r - m.rim - m.W * 0.035)}px`, translate: '0 -50%' })
+      for (const { a, i } of parts) {
+        const [left, right] = m.words[i]
+        Object.assign(a.style, { left: `${left}px`, right: `${m.W - right}px`, ...(m.tall ? { top: `${m.mid + m.R + m.wide / 2 + 14}px`, translate: 'none' } : { top: `${m.mid}px`, translate: '0 -50%' }) })
       }
     }
     place()
@@ -150,7 +154,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
         if (q.on !== on) { q.on = on; q.a.style.visibility = on ? 'visible' : 'hidden' }
         if (!on) continue
         const t = told(p, q.i), left = seg(p, q.end + 0.05, q.end + 0.28)
-        set(q.a, 1 - left, still ? [0, 0] : j.drift(p, q.i))
+        set(q.a, (1 - left) * (pose ? pose.say : 1), still ? [0, 0] : j.drift(p, q.i))
         q.lines.forEach((n, k) => { n.style.transform = `translate3d(0,${still ? 0 : (1 - out(seg(t, 0.02 + k * 0.1, 0.38 + k * 0.1))) * 115}%,0)` })
         sayWords(q.words, seg(t, 0.28, 0.96))
       }
@@ -159,7 +163,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       dusk.style.opacity = seg(down, 0.4, 0.8)
       if (pics) pics.back.style.opacity = Math.max(NEAR, seg(down, 0.94, 1))
       // and they come out of a blur over it, in their place (the rest is in index.css). Also when somebody scrolls faster than the film.
-      const past = scrollY > top + len() + innerHeight * 0.2, here = p > COME || past
+      const past = !pose && scrollY > top + len() + innerHeight * 0.2, here = p > COME || past
       if (cards.here !== here) { cards.here = here; clearTimeout(cards.later); if (here) { cards.dataset.here = 'new'; cards.later = setTimeout(() => { cards.dataset.here = 'still' }, 2000) } else delete cards.dataset.here; high = 0 }
       // on the way back they fade and blur with the film, and are gone while the photo still fills the screen
       high = Math.max(high, p)
@@ -179,10 +183,34 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       cards.dataset.near = '1'
     }
 
+    // The opening lands here: the camera comes down to the step of the visitor and its ring fills, or down into the photo of the cover, or into the
+    // last one, and the open opportunities come out of their blur over it. Nobody lands between two steps.
+    const comes = () => {
+      const was = back.to?.y || 0, goal = closest(clamp((was - top) / len()) * SEGS.total, ALL), cards = goal === SEGS.total, n = cards ? STEPS.length - 1 : Math.max(0, STOPS.indexOf(goal))
+      toY(goal ? Math.max(cards ? was : 0, y(goal)) : 0, { immediate: true })
+      const a = cards ? DIVE.a : goal ? SEGS.find((s) => s.k === 'fill' && s.i === n).a - 0.1 : RISE.a + 0.8, pic = (i) => shots[i]?.[0], near = [pic(n), pic(n + 1), pic(n - 1)].filter(Boolean)
+      const at = cards ? (k) => ({ p: a + (goal - a) * sm(seg(k, 0.06, 1)), fall: falls(seg(k, 0, 0.5)), say: 0 })
+        : goal ? (k) => ({ p: a + (goal - a) * sm(seg(k, 0.4, 1)), fall: falls(seg(k, 0, 0.62)), say: seg(k, 0.42, 0.6) })
+        : (k) => ({ p: a * (1 - settles(k)), fall: falls(seg(k, 0, 0.7), 0.62), say: 0, enter: k > 0.62 })
+      return descent({
+        time: cards ? 1.8 : goal ? 2 : 1.7, at,
+        load: Promise.all(near.flatMap((k, i) => [j.load(k), ...(i < 2 && (goal || !i) ? [j.load(k, true)] : [])])),
+        ahead: async (pause) => {
+          while (j.lens?.async && !j.lens.ready && !j.lens.lost) await pause(20)
+          await prepare(j.map, j.dpr, breathe())
+          if (cards) { pp = DIVE.a; paint() } // the frosted photo behind them
+        },
+        warm: cards ? [0, 0.15, 0.4, 0.6, 0] : goal ? undefined : [0, 0.3, 0.6, 0],
+        show: (q) => { pose = q; j.fall = q.fall; pp = q.p; j.render(performance.now() / 1000, pp); words(pp); if (pics) glass.draw(pics); if (q.enter) enter() },
+        end: () => { pose = landing = null; j.fall = 1; pp = goal; shown = lastP = -1; last = 0; enter(!!goal); j.rest() },
+      })
+    }
+
     // ---------- frame ----------
     const frame = (n) => {
       raf = requestAnimationFrame(frame)
       if (away) return
+      if (landing) return landing(n / 1000)
       lastY = scrollY
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       if (last && seen && !document.hidden) j.pace(dt * 1000)
@@ -207,10 +235,12 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       if (sharp) { coming = false; pass.arrive() } // the cover is on the screen: the way in can go
       if (pp > STOPS[1]) paint(!moving && holds(pp))
       if (pp !== shown || (pp >= SEGS.total && !cards.here)) { words(pp); shown = pp }
-      if (pics) glass.draw(pics)
+      if (pics) { glass.draw(pics); glass.cover(pics, pp >= SEGS.total && scrollY > top + long + 1) }
     }
 
-    const io = ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (x) => { seen = x.isActive }, onRefresh: (x) => { seen = x.isActive } })
+    // not a ScrollTrigger: that keeps the length the page had at the start, and the cards come later and change with the filters
+    const io = new IntersectionObserver((all) => { seen = all[all.length - 1].isIntersecting })
+    io.observe(el)
     let lw = innerWidth, lh = innerHeight
     const size = () => {
       if (touch && innerWidth === lw && Math.abs(innerHeight - lh) < 160) return // the address bar of a phone comes and goes
@@ -235,22 +265,27 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
     raf = requestAnimationFrame(frame)
     // the pictures for the way back, while the visitor reads and nothing moves
     let dead = false, again
-    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), quiet = async () => { do await pause(120); while (!dead && (performance.now() - stirred < 500 || coming || pass.on || document.hidden)); if (dead) throw new Error('gone') }
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), quiet = async () => { do await pause(120); while (!dead && (performance.now() - stirred < 500 || coming || opening.on || pass.on || document.hidden)); if (dead) throw new Error('gone') }
     const ready = () => warmBack(id, quiet).catch(() => {})
     const settled = coming ? 900 : 2200
-    pass.shown.then(() => pause(settled)).then(ready)
+    Promise.all([pass.shown, opening.over]).then(() => pause(settled)).then(ready)
 
     // the cover comes in: the logo out of a blur, like in the opportunities, then the words and the number.
     // From the opportunities they are there already: the way in has brought them.
+    // After the opening they come when the camera is almost down, and are there at once further down the page (now).
+    let come = null
+    const enter = (now) => { if (now) come?.progress(1); else come?.play(); come = null }
     const ctx = gsap.context(() => {
       if (still || coming) return
-      gsap.timeline({ delay: 0.25 })
+      const all = gsap.timeline({ delay: opening.on ? 0 : 0.25, paused: opening.on })
         .from('h1 .mark', { opacity: 0, filter: 'blur(18px)', duration: 1.5, ease: 'power2.out', clearProps: 'filter' })
         .from('h1 .name', { opacity: 0, filter: 'blur(14px)', duration: 1.4, ease: 'power2.out', clearProps: 'filter' }, 0.22)
         .from('.words p', { opacity: 0, y: 16, duration: 0.6, ease: 'power2.out' }, 0.75)
         .from('.free .in', { opacity: 0, scale: 0.9, duration: 0.7, ease: 'power2.out' }, 0.8)
-      if (free) gsap.fromTo(count.current, { textContent: 0 }, { textContent: free, duration: 1.3, delay: 1.15, ease: 'power2.out', snap: { textContent: 1 } })
+      if (free) all.fromTo(count.current, { textContent: 0 }, { textContent: free, duration: 1.3, ease: 'power2.out', snap: { textContent: 1 } }, 0.9)
+      if (opening.on) come = all
     }, el)
+    if (opening.on) landing = comes()
     return () => {
       dead = true
       cancelAnimationFrame(raf)
@@ -258,7 +293,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
       clearTimeout(again)
       ctx.revert()
       if (!j.lens?.kept) j.lens?.dispose() // the one of the way in stays for the next time
-      io.kill()
+      io.disconnect()
       scroll.guard = scroll.door = scroll.tug = null
       num.removeEventListener('click', toCards)
       cards.removeEventListener('focusin', stay)
@@ -289,7 +324,7 @@ export default function ProgrammeFilm({ id, p, shots, free, children }) {
             <article key={a} id={`step-${i}`} className="pointer-events-none invisible absolute text-ink will-change-transform">
               <p className="font-display text-[1.2rem] font-[500] leading-tight md:text-[1.45rem]">Step {i + 1} of {STEPS.length}</p>
               <h2 className="mt-2.5 text-[clamp(2.2rem,min(5.1vw,10.5svh),5.2rem)] md:portrait:text-[3.6rem] max-md:[@media(max-height:620px)]:text-[1.9rem]">{halves(a).map((l) => <span className="mask" key={l}><span>{l}</span></span>)}</h2>
-              <p className="mt-3 max-w-[27rem] text-[1.05rem] text-ink/85 md:mt-5 md:text-[1.2rem] md:portrait:text-[1.4rem]"><Words>{b}</Words></p>
+              <p className="mt-3 max-w-[27rem] text-[1.05rem] text-ink/85 md:mt-5 md:text-[1.2rem] md:portrait:text-[1.4rem] max-md:[@media(max-height:620px)]:mt-2 max-md:[@media(max-height:620px)]:text-[0.93rem] max-md:[@media(max-height:620px)]:leading-snug"><Words>{b}</Words></p>
             </article>
           ))}
         </div>

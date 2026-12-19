@@ -162,7 +162,9 @@ export function gulls(m, g, now, y0, y1, night) {
   for (const f of m.flocks) {
     const go = ((now + f.t) % 26) / 12
     if (go >= 1 || f.y < y0 - 160 * u || f.y > y1 + 160 * u) continue
-    const X = mix(W * 1.1, -W * 0.32, go), Y = f.y + Math.sin(go * 5) * 26 * u
+    const X = mix(W * 1.1, -W * 0.32, go), up = f.rise ? Math.min(1, Math.max(0, (X - f.rise[0]) / (f.rise[1] - f.rise[0]))) : 0 // rise: where they come up from below the screen
+    if (up === 1) continue
+    const Y = f.y + Math.sin(go * 5) * 26 * u + (up ? up * up * f.rise[2] : 0)
     for (const [dx, dy, color] of [[20, 34, `rgba(7,24,43,${0.13 * (1 - night)})`], [0, 0, `rgba(255,255,255,${1 - night})`]]) {
       g.strokeStyle = color
       for (const b of f.birds) {

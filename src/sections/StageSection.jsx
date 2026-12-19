@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { ScrollTrigger, back, reduced, scroll, spot, stayAt, toY } from '../lib.js'
 import { Stage, SEGS, STOPS, INTRO, WAIT, OPEN, TEXT } from '../stage/Stage.js'
+import { prepare } from '../stage/map.js'
+import { painted } from '../stage/backdrop.js'
 import { drift, told, where } from '../stage/trail.js'
 import { HERO, BENEFITS, COMMITTEE } from '../content.js'
 import { HeroText, Places } from './Hero.jsx'
 import TrailText, { HomeText } from './TrailText.jsx'
 import Skip from './Skip.jsx'
+import { breathe, closest, descent, falls, opening, settles } from './opening.js'
 
 const CAP = 1.6 // screens per second, the top speed of the film
 const AHEAD = 0.3, CALM = 0.2 // how far ahead one scroll gesture can jump, in screens. CALM: while a ring fills, so it is always seen
@@ -24,7 +27,7 @@ export default function StageSection({ onReady }) {
   const root = useRef(), cv = useRef(), heroUi = useRef(), st = useRef(), skip = useRef()
   const [to] = useState(() => back.to) // the place of a visitor who returns to this tab
   const [cur, setCur] = useState(to?.place || 0)
-  const [intro, setIntro] = useState(() => !played && !reduced() && !location.hash && !to)
+  const [intro, setIntro] = useState(() => !played && !reduced() && !location.hash && !to && !opening.on)
   const [bare, setBare] = useState(intro)
   const start = useRef(0), touched = useRef(0), fast = useRef(false)
 
@@ -35,7 +38,8 @@ export default function StageSection({ onReady }) {
   }
 
   useEffect(() => {
-    const still = reduced(), el = root.current, s = (st.current = new Stage(cv.current, intro))
+    const still = reduced(), el = root.current, s = (st.current = opening.on ? new Stage(cv.current, true, null) : new Stage(cv.current, intro))
+    let coming = null, pose = null // the end of the opening (opening.js), when it lands here
     let raf, idle, from = null, heard = 0, held = false, last = 0, p = 0, seen = true, off = false, jump = false, dir = 1, shown = -1, lastP = -1, mode = intro ? 'intro' : 'run', auto = 0, drawn = 0, long = 0, lastY = scrollY
     const touch = matchMedia('(pointer: coarse)').matches
     s.still = still
@@ -96,7 +100,7 @@ export default function StageSection({ onReady }) {
     onScroll.t = 0
 
     const key = (e) => {
-      if (!inside() || mode === 'intro' || /INPUT|SELECT/.test(e.target.tagName)) return
+      if (!inside() || mode === 'intro' || opening.on || /INPUT|SELECT/.test(e.target.tagName)) return
       if (e.key === ' ' && e.target.tagName === 'BUTTON') return
       if (p < 0.07 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { pick(st.current.place + (e.key === 'ArrowRight' ? 1 : -1)); return }
       const up = ['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey), down = !up && ['ArrowDown', 'PageDown', ' '].includes(e.key)
@@ -120,7 +124,10 @@ export default function StageSection({ onReady }) {
     }
     skip.current.addEventListener('click', toEnd)
 
-    if (to) {
+    if (opening.on) {
+      s.hero.cur = to?.place || 0
+      coming = comes()
+    } else if (to) {
       s.hero.cur = to.place
       p = to.p
       toY(p < SEGS.total ? y(p) : to.y, { immediate: true })
@@ -128,6 +135,34 @@ export default function StageSection({ onReady }) {
       const { i } = where(p), need = p < RISE.b ? [HERO[to.place].photo] : p > HOME.a ? [COMMITTEE.photo] : BENEFITS[i].shots.map((x) => x[0])
       el.style.opacity = 0
       Promise.race([Promise.all(need.map((n) => s.load(n))), new Promise((r) => setTimeout(r, 2500))]).then(() => { el.style.opacity = ''; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }) })
+    }
+
+    // The opening lands here: the camera comes down to the stop of the visitor and its ring fills, or down into the photo of the committee,
+    // and the programmes appear over it. Nobody lands between two stops.
+    function comes() {
+      const goal = to ? closest(to.p, ALL) : SEGS.total, over = goal === SEGS.total, us = over || goal > HOME.b, n = us ? BENEFITS.length : STOPS.indexOf(goal)
+      toY(over ? Math.max(to?.y || 0, y(goal)) : y(goal), { immediate: true })
+      const far = over && scrollY > el.offsetTop + len() + innerHeight * 0.5 // on a phone further down the programmes, where the film is off the screen
+      spot.p = goal
+      spot.place = s.place
+      const a = us ? HOME.a + (HOME.b - HOME.a) * 0.5 : find('fill', n).a - 0.1, near = us ? [COMMITTEE.photo, BENEFITS[n - 1].shots[0][0]] : [n, n + 1, n - 1].flatMap((i) => BENEFITS[i]?.shots[0][0] || HERO[s.place].photo)
+      const at = far ? (k) => ({ p: goal, fall: 1, end: 0.72 + 0.28 * k })
+        : over ? (k) => ({ p: a + (HOME.b - a) * settles(seg(k, 0, 0.72)), fall: falls(seg(k, 0, 0.6), 0.85), end: seg(k, 0.42, 1), mute: true })
+        : us ? (k) => ({ p: k < 0.58 ? a + (HOME.b - a) * settles(k / 0.58) : HOME.b + (goal - HOME.b) * sm(seg(k, 0.58, 1)), fall: falls(seg(k, 0, 0.45), 0.85), end: 0 })
+        : (k) => ({ p: a + (goal - a) * sm(seg(k, 0.4, 1)), fall: falls(seg(k, 0, 0.62)), end: 0 })
+      const ahead = async (pause) => {
+        while (s.lens?.async && !s.lens.ready && !s.lens.lost) await pause(20)
+        if (!far) await prepare(s.map, s.dpr, breathe())
+        // the photos behind the lenses of the programmes: the first one, or all of them where the screen changes them
+        if (over) for (let i = 0; i < 60 && Object.keys(painted).length < (far ? 3 : 1); i++) await pause(50)
+      }
+      const down = descent({
+        time: far ? 1 : over ? 2.2 : us ? 2.4 : 2, at, ahead, warm: far ? [0] : over ? [0, 0.15, 0.4, 0] : undefined,
+        load: Promise.all(near.flatMap((k, i) => (i > (us ? 0 : 1) ? [s.load(k)] : [s.load(k), s.load(k, true)]))),
+        show: (q) => { pose = q; s.fall = q.fall; if (!far) s.render(performance.now() / 1000, null, q.p); words((p = q.p)) },
+        end: () => { pose = coming = null; s.fall = 1; s.hero.t0 = auto = performance.now() / 1000; p = over ? SEGS.total : goal; shown = lastP = -1; last = 0; s.rest() },
+      })
+      return down
     }
 
     // ---------- text ----------
@@ -154,12 +189,12 @@ export default function StageSection({ onReady }) {
     const words = (p) => {
       // The end: the committee fades while its photo comes a little closer, and the programmes appear over it.
       // late: on a phone the page can be past the end before the film is. Then they come anyway.
-      const late = clamp((scrollY - el.offsetTop - len()) / (innerHeight * 0.25)), end = Math.max(seg(p, LEAVE.a, LEAVE.b), late), bye = sm(seg(end, 0, 0.45))
-      scroll.next?.(end, p > HOME.b - 0.3)
+      const late = clamp((scrollY - el.offsetTop - len()) / (innerHeight * 0.25)), end = pose ? pose.end : Math.max(seg(p, LEAVE.a, LEAVE.b), late), bye = sm(seg(end, 0, 0.45))
+      scroll.next?.(end, p > HOME.b - 0.3 || !!pose?.mute)
       ours.say.style.opacity = 1 - bye
       ours.say.style.transform = bye && !still ? `translate3d(0,${bye * -28}px,0)` : 'none'
       cv.current.style.transform = end && !still ? `scale(${1 + 0.07 * sm(end)})` : 'none'
-      const trail = p > RISE.a + 0.3 && p < HOME.a + 0.5 // the skip button: on the map, until the committee comes
+      const trail = !pose && p > RISE.a + 0.3 && p < HOME.a + 0.5 // the skip button: on the map, until the committee comes
       if (skip.on !== trail) { skip.on = trail; skip.current.dataset.on = trail ? '1' : '' }
       const dark = !INKED.some(([a, b]) => p > a.a + 0.4 && p < b.a + 0.35) // white like the words of the stop, dark blue where those are
       if (skip.dark !== dark) { skip.dark = dark; skip.current.dataset.dark = dark ? '1' : '' }
@@ -184,7 +219,7 @@ export default function StageSection({ onReady }) {
       const here = p > HOME.a + 0.5 && bye < 1
       if (ours.on !== here) { ours.on = here; us.style.visibility = here ? 'visible' : 'hidden' }
       if (!here) { if (bye < 1) sink.style.opacity = 0; return }
-      const t = seg(p, HOME.b - 0.2, TELL.b)
+      const t = pose?.mute ? 0 : seg(p, HOME.b - 0.2, TELL.b)
       ours.veil.style.opacity = sink.style.opacity = seg(p, HOME.b - 0.34, HOME.b)
       const come = out(seg(t, 0, 0.45))
       ours.logo.style.opacity = come
@@ -220,6 +255,7 @@ export default function StageSection({ onReady }) {
     }
     const frame = (n) => {
       raf = requestAnimationFrame(frame)
+      if (coming) return coming(n / 1000)
       lastY = scrollY
       const now = n / 1000, dt = last ? Math.min(0.1, now - last) : 0.016
       const parked = p > LEAVE.a && lastP > LEAVE.a && !s.dirty // the photo of the committee stands still while it fades, and behind the programmes
@@ -291,6 +327,7 @@ export default function StageSection({ onReady }) {
   // Scrolling waits for the end of the intro.
   useEffect(() => {
     const l = scroll.lenis
+    if (opening.on) { opening.over.then(() => onReady?.()); return }
     if (!intro) { l?.start(); onReady?.(); return }
     l?.stop()
     const no = (e) => { if (e.type !== 'keydown' || [' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) e.preventDefault() }, on = ['wheel', 'touchmove', 'keydown']

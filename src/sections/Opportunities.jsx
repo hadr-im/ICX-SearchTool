@@ -4,6 +4,7 @@ import { behind, keyOf, painted } from '../stage/backdrop.js'
 import { SEGS } from '../stage/trail.js'
 import Choices, { LIST, SECTION } from './Choices.jsx'
 import { enter as into, pass, photoOf, warm } from './cover.js'
+import { opening } from './opening.js'
 
 const LEAVE = SEGS.find((s) => s.k === 'leave'), FADE = LEAVE.b - LEAVE.a // how long the fade from the committee is, in screens of scroll
 const THERE = 0.004 // too faint to see, but the browser has it ready when the fade begins
@@ -42,7 +43,7 @@ export default function Opportunities() {
     addEventListener('scroll', scrolled, { passive: true })
 
     // The heavy work waits for a moment when nothing moves: first the pictures behind the lenses, then the way into a programme
-    const quiet = async (close) => { do await new Promise((r) => setTimeout(r, 90)); while (!gone && (performance.now() - moved < 400 || (close && !near) || document.hidden)); if (gone) throw new Error('gone') }
+    const quiet = async (close) => { do await new Promise((r) => setTimeout(r, 90)); while (!gone && (performance.now() - moved < 400 || (close && !near) || document.hidden || (opening.on && (opening.ready || !opening.stood)))); if (gone) throw new Error('gone') }
     const size = () => { const b = one('.frame'); return [b.clientWidth, b.clientHeight] }
     const pictures = async () => {
       for (const [id, p] of LIST) {
@@ -58,7 +59,7 @@ export default function Opportunities() {
     const io = new IntersectionObserver((es) => {
       if (begun || !es.some((e) => e.isIntersecting)) return
       begun = true
-      pictures().catch(() => {}).then(() => !gone && warm(() => quiet(true)))
+      pictures().catch(() => {}).then(() => opening.over).then(() => !gone && warm(() => quiet(true)))
     }, { rootMargin: '220% 0px' })
     io.observe(el)
     let wide = innerWidth, t

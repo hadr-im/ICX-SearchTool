@@ -46,7 +46,9 @@ const FILLS = SEGS.filter((s) => s.k === 'fill'), SWAPS = SEGS.filter((s) => s.k
 export const told = (p, n) => { const a = FILLS[n], b = SWAPS.find((s) => s.i === n); return seg(p, a.a - SOON, a.b) + (b ? seg(p, b.a, b.b) : 0) }
 
 // Where the camera is, and how far the minibus has come. The point (fx, fy) of the map lies at (cx, cy) on the screen.
-export function camera(s, p) {
+// s.fall: 1, or less while the camera still comes down at the end of the opening (opening.js)
+export function camera(s, p) { const c = view(s, p); c.s *= s.fall ?? 1; return c }
+function view(s, p) {
   const { map: m } = s, { k, i, u, beat } = where(p), stop = m.stops[i + 1]
   const stand = (j) => m.nodes[j + 1].y - m.mid + m.v / 2, still = { cx: m.W / 2, cy: m.v / 2, fx: m.W / 2, s: 1, rot: 0 }
   if (k === 'hero' || k === 'rise') {

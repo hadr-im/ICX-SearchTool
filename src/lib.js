@@ -11,7 +11,8 @@ export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 // next: shows the programmes over the end of the film, as far as the film is (see Opportunities)
 export const scroll = { lenis: null, guard: null, leap: null, next: null, door: null, tug: null, busy: false }
 // Browsers drop a tab in the background to save memory, and load the page again when the visitor returns. Then it goes on
-// where they were, without the intro. back.to is that place, or null on a fresh visit: App goes there once and clears it.
+// where they were, without the intro (`resumed`). A refresh goes there too, but with the intro, which then lands in that place (opening.js).
+// back.to is the place, or null on a fresh visit: the film or App goes there once and clears it.
 // spot: the place on the trail and the photo of the hero, kept by StageSection. On a phone scrollY alone is not exact, as the address bar comes and goes.
 const KEY = 'icx-place', PLACES = 'icx-places', RETURN = 8000
 const stored = (k) => { try { return JSON.parse(sessionStorage.getItem(k)) } catch { return null } }
@@ -32,13 +33,13 @@ const note = (y = scrollY) => {
   try { sessionStorage.setItem(PLACES, JSON.stringify(places)) } catch { /* private window: kept for this visit only */ }
 }
 const returning = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward' && places[entry]
-// A tab the browser had dropped goes on where it was, and so does a refresh further down. Somebody who refreshes at the top or enters the address
-// again gets the intro. Safari and Firefox do not say that they dropped a tab: there a page that loads right after a return counts as one.
+// A tab the browser had dropped goes on where it was. Safari and Firefox do not say that they dropped a tab: there a page that loads right after a return counts as one.
 const kind = performance.getEntriesByType?.('navigation')[0]?.type, dropped = 'wasDiscarded' in document ? document.wasDiscarded : old && Date.now() - old.seen < RETURN
 // The address of the home page stays without #top or #opportunities once the page is there. With one of them left in it, a refresh at the top would
-// go to the programmes and play no intro.
+// go to the programmes.
 export const clean = () => { if (/^#(top|opportunities)$/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search) }
 if (location.hash === '#top' || (kind === 'reload' && old?.hash === location.hash && old.y <= 4)) clean()
+export const resumed = kind === 'back_forward' || (!!old && old.hash === location.hash && !!(old.away || dropped))
 export const back = { to: returning || (old && old.hash === location.hash && (old.away || dropped || (kind === 'reload' && old.y > 4)) ? old : null) }
 // The browser itself scrolls to the top for #top, before it reports the new hash: so the logo calls `before` first.
 let left = null

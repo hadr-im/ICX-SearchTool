@@ -3,6 +3,7 @@
 @custom-variant wide (@media (min-width: 768px) and (min-aspect-ratio: 85/100));
 /* a laptop with a low window: the sidebar of the opportunities stays on the screen as a whole */
 @custom-variant low (@media (min-width: 1280px) and (max-height: 760px));
+@custom-variant tight (@media (min-width: 1280px) and (max-height: 700px));
 @font-face { font-family: 'Alexandria V'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/alexandria/files/alexandria-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2013, U+2018-201D, U+2026, U+20AC; }
 @font-face { font-family: 'Alexandria V'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/alexandria/files/alexandria-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; }
 @font-face { font-family: 'El Messiri V'; font-weight: 400 700; font-display: swap; src: url('@fontsource-variable/el-messiri/files/el-messiri-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2018-201D; }
@@ -59,6 +60,8 @@
 .backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .opp .veil, .opp .glass img { transition: transform 1000ms var(--ease-out), opacity 700ms ease; }
 @media (hover: hover) and (pointer: fine) { .opp:hover .arcs, .opp:focus-visible .arcs { transform: rotate(38deg); } .opp:hover .ticks, .opp:focus-visible .ticks { transform: rotate(-64deg); } .opp:hover .glass img { transform: scale(1.07); } .opp:hover .veil { opacity: 0.82; } }
+/* the opening, over everything while it plays */
+.overture { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100lvh; touch-action: none; will-change: opacity; }
 html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behavior: auto !important; }
 /* programme pages */
 .programme { background: var(--color-ink); }
@@ -78,14 +81,17 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
 .pane { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: rgb(16 44 54 / 0.9); }
 .frost { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
 .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: rgb(10 32 44 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); transition: background-color 300ms ease, box-shadow 300ms ease; }
-.opening > :not(.pane) { position: relative; } .opening > .whole { position: absolute; inset: 0; border-radius: inherit; }
+/* what keeps the cards from being seen behind the title and the search, which stay: the photo itself, with a soft edge at the bottom (glass.js) */
+.lid { position: absolute; inset: calc(-1 * var(--pt)) -1.25rem calc(2px - var(--gap)); overflow: hidden; visibility: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - var(--gap) * 0.55), transparent); mask-image: linear-gradient(#000 calc(100% - var(--gap) * 0.55), transparent); } .lid[data-on] { visibility: visible; pointer-events: auto; } .lid canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
+.opening > :not(.pane) { position: relative; } .opening > .whole { position: absolute; inset: 0; border-radius: inherit; scroll-margin-top: calc(var(--head) + 2rem); }
+.hint { z-index: 1; cursor: help; } .hint > .tip { position: absolute; bottom: calc(100% + 0.6rem); left: -0.5rem; z-index: 5; padding: 0.4rem 0.8rem; border-radius: 0.6rem; background: rgb(6 22 32 / 0.97); color: #fff; font-size: 0.88rem; line-height: 1.35; width: max-content; max-width: min(22rem, 76vw); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 160ms ease, transform 160ms var(--ease-out); } .hint:is(:hover, :focus) > .tip { opacity: 1; transform: none; }
 .book { position: relative; white-space: nowrap; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.38); text-decoration-thickness: 1px; text-underline-offset: 0.28em; transition: text-decoration-color 200ms ease, color 200ms ease; } .book::before { content: ''; position: absolute; inset: -0.7rem -0.35rem; } /* room for a finger */
 .seek:focus-within .pane::after { box-shadow: inset 0 0 0 1.5px var(--color-sun); } .seek input::-webkit-search-cancel-button { display: none; }
 /* the calendar of the two dates: the glass of the cards, a little darker, as it lies over them. The chosen days are gold, the days between them light */
 .calendar { animation: opens 220ms var(--ease-out); box-shadow: 0 24px 60px -20px rgb(0 8 14 / 0.8); } .calendar .pane::after { background-color: rgb(8 28 39 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); } @keyframes opens { from { opacity: 0; transform: translateY(-8px); } }
 .date[data-in] { background: rgb(255 255 255 / 0.1); } .date[data-end] .num { background: var(--color-sun); color: var(--color-ink); font-weight: 600; } .date:disabled { opacity: 0.35; cursor: default; } .date:focus-visible { outline-offset: -2px; border-radius: 0.5rem; } .step:disabled { opacity: 0.3; cursor: default; }
 /* the dropdown of the projects and the range of the salary (Fields.jsx) */
-.field > .pane { border-radius: 0.7rem; } .field > .pane::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); } .option[aria-selected='true'] { background: var(--color-sun); color: var(--color-ink); font-weight: 600; } .option:focus-visible { outline-offset: -2px; } .calendar[data-up] { animation-name: rises; } @keyframes rises { from { opacity: 0; transform: translateY(8px); } }
+.option[aria-selected='true'] { background: var(--color-sun); color: var(--color-ink); font-weight: 600; } .option:focus-visible { outline-offset: -2px; } .calendar[data-up] { animation-name: rises; } @keyframes rises { from { opacity: 0; transform: translateY(8px); } }
 /* the dot is small, the part of it that a finger can hold is 26 by 44 px */
 .range { container-type: inline-size; } .range input { position: absolute; left: 0; top: calc(2.2rem - 1.375rem); width: 100%; height: 2.75rem; margin: 0; appearance: none; background: none; pointer-events: none; outline: none; touch-action: pan-y; }
 .range input::-webkit-slider-runnable-track { background: none; } .range input::-moz-range-track { background: none; }
@@ -97,6 +103,6 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
 :checked + .tick { background: var(--color-sun); color: var(--color-ink); box-shadow: none; } :focus-visible + .tick { outline: 3px solid var(--color-sun); outline-offset: 3px; }
 /* on a phone and a tablet the filters open under the search */
 @media (max-width: 1279px) { .filters:not([data-open]) { display: none; } }
-@media (hover: hover) and (pointer: fine) { .opening:hover .pane::after { background-color: rgb(10 32 44 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38); } .pick:hover { color: var(--color-sun); } .book:hover { color: #fff; text-decoration-color: var(--color-sun); } .field:hover > .pane::after { box-shadow: inset 0 0 0 1px #fff; } .option:not([aria-selected='true']):hover { background: rgb(255 255 255 / 0.16); color: #fff; } .date:not(:disabled, [data-end]):hover .num { background: rgb(255 255 255 / 0.16); } .step:not(:disabled):hover { color: #ffe6a8; } .choice:hover .tick { box-shadow: inset 0 0 0 1.5px #fff; } .choice:hover :checked + .tick { box-shadow: none; } }
+@media (hover: hover) and (pointer: fine) { .opening:hover .pane::after { background-color: rgb(10 32 44 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38); } .pick:hover { color: var(--color-sun); } .book:hover { color: #fff; text-decoration-color: var(--color-sun); } .option:not([aria-selected='true']):hover { background: rgb(255 255 255 / 0.16); color: #fff; } .date:not(:disabled, [data-end]):hover .num { background: rgb(255 255 255 / 0.16); } .step:not(:disabled):hover { color: #ffe6a8; } .choice:hover .tick { box-shadow: inset 0 0 0 1.5px #fff; } .choice:hover :checked + .tick { box-shadow: none; } }
 @keyframes page-in { from { opacity: 0; } } .page-in { animation: page-in 450ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .come, .haze, .calendar { animation: none !important; } .tick, .pane::after, .btn, .arrow, .place, .place img, .opp *, .lens-ring * { transition: none !important; } .backdrop { transform: none; transition-property: opacity; } }

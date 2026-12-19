@@ -16,8 +16,12 @@ const CHANGE = 1.1 // seconds to fade to the next place
 // Opens a photo away from the animation: from the file the browser does it in the background, from an <img> everything stops meanwhile
 const unpack = (im, size) => fetch(im.src, { cache: 'force-cache' }).then((r) => r.blob()).then((file) => createImageBitmap(file, size)).catch(() => createImageBitmap(im, size))
 
+// The lens of the hero, W wide and v high. The opening stands there too, on every page
+export const heroLens = (W, v, tall) => ({ hx: W / 2, hy: tall ? v * 0.5 - 70 : v * 0.475, hr: tall ? Math.min(W * 0.478, v * 0.28) : Math.min(v * 0.5, W * 0.3) })
+
 export class Stage {
-  constructor(cv, quiet) {
+  // quiet: the opening plays. first: the photo it opens into, or null when it lands somewhere else
+  constructor(cv, quiet, first = HERO[0].photo) {
     this.cv = cv
     this.g = cv.getContext('2d', { alpha: false })
     this.low = {}
@@ -31,9 +35,7 @@ export class Stage {
     try { this.lens = new Lens(quiet) } catch { this.lens = null }
     this.resize()
     this.free = new Promise((r) => { this.release = r })
-    const first = HERO[0].photo
-    this.load(first)
-    this.load(first, true)
+    if (first) { this.load(first); this.load(first, true) }
     if (!quiet) this.rest()
   }
 
@@ -91,10 +93,7 @@ export class Stage {
     this.cv.height = Math.round(h * this.dpr)
     const t = (this.tall = w / h < 0.85), v = (this.vh = Math.min(h, innerHeight))
     this.dirty = true
-    // the lens of the hero
-    this.hx = w / 2
-    this.hy = t ? v * 0.5 - 70 : v * 0.475
-    this.hr = t ? Math.min(w * 0.478, v * 0.28) : Math.min(v * 0.5, w * 0.3)
+    Object.assign(this, heroLens(w, v, t))
     const size = [w, h, v].join() // a lower resolution keeps the map and its pictures: planning it again would stop everything for a second on a slow phone
     if (this.size !== size) this.map = layout(this)
     this.size = size

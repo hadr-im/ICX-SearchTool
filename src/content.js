@@ -45,7 +45,7 @@ export const PROGRAMMES = {
 }
 // The links to the committee's sheets: the addresses of the web apps made from scripts/sheets/web.gs, each ends in /exec. One if both sheets are in
 // the same spreadsheet, otherwise two. While there is none, the site shows the sample rows below.
-export const SHEETS = []
+export const SHEETS = ['https://script.google.com/macros/s/AKfycbwrxkse2o72BrkyOaCN1IpV77jHsyMHeI_chy2c61eTNMkNcp40C2HUeUuYe2He_8LY/exec']
 // The open opportunities, in the shape of the committee's sheet (one row per opportunity, the same columns).
 // SAMPLE DATA, shown only without a link: the first three rows come from the sheet, the others mix their values, with meals and computers made up so that
 // every filter finds something. dates: the column "Fixed / Flexible". jd: the link of the JD booklet, typed in by the committee.
@@ -68,7 +68,7 @@ export const OPENINGS = { 'global-volunteer': ROWS, 'global-talent': WORK, 'glob
 // The filters Selim asked for. The salary is in dinars per month, a short term lasts up to 12 weeks (both confirmed by Selim, 18 December 2026).
 export const PROJECTS = ['Heartbeat', 'Global Classroom', 'Youth for Impact', 'Fingerprint', 'Happy Bus', 'Explorer', 'Raise Your Voice', 'On the Map', 'Skill Up', 'Equify', 'Green Leaders', 'Aquatica', 'Rooted', 'Scale Up', 'Myself My World']
 export const CURRENCY = 'TND', SHORT = 12
-export const STEPS = [['Choose an opportunity', 'Look through the open opportunities below and pick the one that fits you.'], ['Apply and interview', 'You talk to the host and to us, so both sides know what to expect.'], ['Book your flight', 'Monastir airport is 20 km from Sousse. The Sahel Metro links the two.'], ['Land in Sousse', 'Our team helps you settle in and find your feet.']]
+export const STEPS = [['Choose an opportunity', 'Look through the open opportunities below and pick the one that fits you.'], ['Apply and interview', 'Send your application, then meet the host and our team in an online interview.'], ['Book your flight', 'Fly to Monastir, only 20 km from Sousse, or to Tunis, about 2 hours away.'], ['Land in Sousse', 'Our team welcomes you and helps you feel at home from the first day.']]
 // The photos of the steps after the first, whose lens holds the photo of the programme, as [photo, focus x, focus y, zoom]: a hand writing
 // in a notebook beside a laptop and a suitcase in an airport terminal (both chosen by Selim: the steps show the step itself, not Sousse), and the shadow of a plane on the sea as it comes in to land. The last one stays behind the open opportunities.
 export const WAY = [['notes', 0.5, 0.5, 1.05], ['suitcase', 0.68, 0.55, 1.05], ['coast', 0.5, 0.62, 1.1]]
