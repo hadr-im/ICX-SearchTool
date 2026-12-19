@@ -2,7 +2,7 @@
 import { allowed } from './photos.js'
 // f: the point of the photo that sits in the centre of the lens. z: zoom. tall: the same for phones, when it needs to differ.
 // sky: how far the photo may slide down when there is only plain sky at its top (the sky is continued).
-export const SITE = 'ICX Searchtool', BRAND = ['Hadrumet', 'Search Tool'] // in the browser tab, and in the navbar
+export const SITE = 'Hadrumet ICX Searchtool', BRAND = ['Hadrumet', 'ICX Searchtool'] // in the browser tab, and in the navbar
 export const HERO = [
   { photo: 'mosque', f: [0.45, 0.5], z: 1.02, name: 'The Great Mosque', ar: 'الجامع الكبير', line: 'Built in the 9th century, between stone walls and tall palms.' },
   { photo: 'medina', f: [0.42, 0.55], z: 1.02, name: 'The medina', ar: 'المدينة العتيقة', line: 'The walled old town, a UNESCO World Heritage site next to the port.' },

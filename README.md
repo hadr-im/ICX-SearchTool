@@ -1,4 +1,4 @@
-# ICX Searchtool, by AIESEC in Hadrumet
+# Hadrumet ICX Searchtool, by AIESEC in Hadrumet
 
 React, Tailwind, GSAP and Lenis. One canvas draws the intro, the hero lens and the trail, so nothing cuts.
 

@@ -45,7 +45,7 @@ export default function ProgrammePage({ id, nav }) {
   }, [])
   useEffect(() => {
     document.title = `${p.name} in Sousse | ${SITE}`
-    return () => { document.title = `${SITE} | Sousse, Tunisia` }
+    return () => { document.title = SITE }
   }, [])
   return (
     <div ref={root} className={`programme text-white ${pass.on ? '' : 'page-in'}`} style={{ '--c': p.color }}>
